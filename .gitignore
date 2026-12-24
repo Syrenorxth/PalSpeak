@@ -1,3 +1,15 @@
 node_modules
 dist
+
+# Biến môi trường và khóa bí mật (chỉ .env.example được đưa lên GitHub)
 .env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# File tạm của Cloudflare và kiểm thử
+.wrangler
+test-results
+playwright-report
+coverage

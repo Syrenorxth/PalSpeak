@@ -49,7 +49,7 @@ Nên dùng **Chrome** hoặc **Edge** để mở app (trả lời bằng micro c
 
 **Lần đầu tiên** (tải thư viện, mất khoảng 1 phút):
 
-1. Mở thư mục `code` bằng VS Code.
+1. Mở thư mục dự án `PalSpeak` (thư mục có file `package.json`) bằng VS Code.
 2. Mở Terminal trong VS Code bằng phím `Ctrl + ~`.
 3. Chạy:
 
@@ -132,7 +132,7 @@ Nếu AI lỗi giữa buổi, app cho nút **Chuyển sang chế độ demo** đ
 
 ### Bật AI thật
 
-1. Trong thư mục `code`, sao chép file `.env.example` thành file mới tên `.env`.
+1. Trong thư mục dự án, sao chép file `.env.example` thành file mới tên `.env`.
 2. Mở `.env`, điền API key vào dòng `AI_API_KEY=`:
    - **OpenAI:** lấy key tại platform.openai.com. Giữ nguyên `AI_BASE_URL` và `AI_MODEL=gpt-4o-mini`.
    - **Google Gemini** (có gói miễn phí): lấy key tại aistudio.google.com, bỏ dấu `#` ở 3 dòng "Cách 2"
@@ -288,17 +288,23 @@ mở doanh nghiệp cấp Trung bình, mở doanh nghiệp cấp Nâng cao, hoà
 | Không nghe thấy câu hỏi được đọc | Kiểm tra loa, bật lại **Đọc câu hỏi thành tiếng** ở bước Thiết lập; máy cần có giọng đọc tiếng Anh/tiếng Việt. |
 | Điện thoại không mở được app | Phải chạy `npm run dev -- --host`, hai máy cùng Wi-Fi, cho phép Node.js qua tường lửa (mục 4). |
 | Chế độ AI báo lỗi | Kiểm tra API key trong `.env`, đã chạy lại `npm run dev` chưa, mạng có ổn không. Bấm **Chuyển sang chế độ demo** để làm tiếp. |
-| Không thấy chữ **AI sẵn sàng** dù đã có `.env` | File phải tên đúng `.env` (không phải `.env.txt`), nằm trong thư mục `code`, và đã khởi động lại app. |
+| Không thấy chữ **AI sẵn sàng** dù đã có `.env` | File phải tên đúng `.env` (không phải `.env.txt`), nằm trong thư mục dự án (cùng chỗ với `package.json`), và đã khởi động lại app. |
 | Muốn làm lại từ đầu | **Hồ sơ & cài đặt → Xóa toàn bộ tiến độ**, hoặc **Xóa tài khoản**. |
 
 ## 12. Cấu trúc thư mục
 
 ```
-code/
+PalSpeak/
 ├── index.html
 ├── package.json
+├── package-lock.json          # Khóa phiên bản thư viện, luôn đưa lên GitHub cùng package.json
 ├── vite.config.js             # Cấu hình Vite + proxy gọi AI (giấu API key)
 ├── .env.example               # Mẫu cấu hình AI (sao chép thành .env)
+├── eslint.config.js           # Quy tắc kiểm tra code
+├── vitest.config.js           # Cấu hình kiểm thử logic
+├── playwright.config.js       # Cấu hình kiểm thử giao diện
+├── .github/workflows/ci.yml   # Tự kiểm tra khi push lên main hoặc mở pull request
+├── tests/                     # unit/ (logic) và e2e/ (giao diện trên trình duyệt)
 ├── functions/
 │   └── api/chat.js            # Hàm chạy trên Cloudflare: nhận /api/chat, gọi AI bằng key giữ ở máy chủ
 └── src/
@@ -384,7 +390,18 @@ npm run build
 npm run preview
 ```
 
-`npm run preview` chỉ có giao diện tĩnh, không có `/api/chat`, nên chỉ chạy **chế độ demo**.
+Khi `.env` không có API key, `npm run preview` chạy **chế độ demo**. Khi có key, lệnh này cũng chuyển `/api/chat` tới AI thật giống `npm run dev` (có tính phí).
+
+**Chạy kiểm thử** (cần Node.js 20.19 trở lên hoặc 22.13 trở lên; không gọi AI thật):
+
+```bash
+npm run lint
+npm test
+npx playwright install chromium
+npm run test:e2e
+```
+
+Lệnh `playwright install` chỉ cần chạy lần đầu.
 
 ## 14. Phạm vi MVP
 

@@ -1,0 +1,45 @@
+import { test, expect, loginDemo, title, answerAll } from './helpers.js'
+
+test('phỏng vấn demo từ đầu đến kết quả và lưu lịch sử', async ({ page }) => {
+  await loginDemo(page)
+  await page.goto('#/practice?company=pixelstart&topic=1')
+  await page.getByRole('button', { name: 'Vào phỏng vấn ngay' }).click()
+  await answerAll(page)
+  await expect(page.locator('.answer')).toHaveCount(3)
+  await expect(page.locator('.reverse-box')).toBeVisible()
+
+  await page.goto('#/history')
+  await expect(page.locator('tbody tr')).toHaveCount(5)
+  await page.reload()
+  await expect(page.locator('tbody tr')).toHaveCount(5)
+  await page.locator('tbody tr').first().getByRole('link', { name: 'Xem lại' }).click()
+  await expect(title(page)).toContainText('PixelStart')
+  await expect(page.locator('.answer')).toHaveCount(3)
+})
+
+test('học trước được cộng điểm rồi vào phòng phỏng vấn', async ({ page }) => {
+  await loginDemo(page)
+  const points = async () => Number(await page.locator('.points-chip strong').innerText())
+  const before = await points()
+  await page.goto('#/practice?company=pixelstart&topic=2')
+  await page.getByRole('button', { name: 'Học trước (+5 điểm)' }).click()
+  await page.getByRole('button', { name: /Đã nắm, bắt đầu phỏng vấn/ }).click()
+  await expect(page.locator('#answer:enabled')).toBeVisible()
+  await page.getByRole('button', { name: 'Kết thúc' }).click()
+  await expect(title(page)).toHaveText('Thiết lập buổi phỏng vấn')
+  expect(await points()).toBe(before + 5)
+})
+
+test('phỏng vấn theo CV & JD ở chế độ demo', async ({ page }) => {
+  await loginDemo(page)
+  await page.goto('#/cv-interview')
+  await page.locator('#cv').fill('Nguyen Van A. Project: shop website built with React, 3 members, I did the frontend. Skills: React, SQL, English, Git.')
+  await page.locator('#jd').fill('Công ty ABC tuyển Fresher Frontend Developer. Mô tả: làm việc với React, TypeScript, CSS, Git.')
+  await page.getByRole('button', { name: 'Quét và tạo buổi phỏng vấn' }).click()
+  await expect(page.locator('.cv-role')).toHaveText('Fresher Frontend Developer')
+  await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click()
+  await answerAll(page)
+  await expect(page.locator('.answer')).toHaveCount(6)
+  await page.goto('#/history')
+  await expect(page.locator('tbody tr').first()).toContainText('ABC')
+})

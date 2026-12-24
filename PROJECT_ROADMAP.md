@@ -1,0 +1,273 @@
+# PalSpeak implementation roadmap
+
+Based on an audit of commit `79369e8`. No source code has been changed.
+
+**Goal:** turn PalSpeak into an AI-powered English speaking and interview practice platform that works for the academic demo first and for production later.
+
+**Order of work:** safety net → bug fixes → trustworthy AI → speaking practice → real accounts → school features → pronunciation → launch.
+
+## 1. What is real and what is simulated today
+
+**Real and working**
+- React 18 + Vite 5 app, `#/` router, light/dark theme, phone layout
+- Scripted interview flow, follow-ups, history, points, badges, CSV/JSON export
+- Content: 25 questions plus 2 situation questions, lessons and model answers in English and Vietnamese (`src/data/content.js`)
+- Question read-aloud and speech to text through the browser (`src/lib/speech.js`); not yet tested with a real microphone
+- PDF, Word and text reading for CVs (code is present; not tested with real files)
+
+**Real, but needs an API key and hardening**
+- AI interviewer, AI scoring and AI CV/JD scan (`src/lib/aiEngine.js`, `src/lib/cvJd.js`), through `functions/api/chat.js`
+- Tested only with simulated replies, never with a live provider
+
+**Simulated**
+- Accounts and login: stored in the browser (`src/services/auth.js`)
+- Demo scoring: keyword and length rules, not AI (`src/lib/mockEngine.js`)
+- School Overview, Students and Classes: generated students (`src/services/schoolData.js`)
+- Class codes: accepted as text but linked to nothing
+- School "Pilot metrics": real numbers, but only from accounts in the same browser
+- The demo student's 4 past interviews (`src/services/demoSeed.js`)
+
+**Does not exist**
+- Database, server login, payments, pronunciation scoring, speaking practice outside interviews, automated tests, CI
+
+## 2. Rules for every phase
+
+- Bugs before features. Each bug gets a failing test first, then the fix.
+- Keep React, Vite, plain JavaScript, the router, the CSS file and Cloudflare. No framework or TypeScript migration.
+- Demo mode must always work with no network, no key and no server.
+- Keep existing function names in `src/services/` so pages change as little as possible.
+- One small pull request per item; `main` stays deployable.
+- Anything simulated carries a visible "sample" or "demo" label.
+
+## 3. Phases
+
+### Phase 0: safety net
+
+**Problems:** no tests, lockfile, linting or CI. Vite 5.4.10 has a critical advisory when the dev server is exposed with `--host`, which the README recommends.
+
+**Files:** `package.json`, new `package-lock.json`, `vite.config.js`, `.gitignore`, `README.md`, new `tests/`, new `.github/workflows/ci.yml`
+
+**Work**
+- Commit a lockfile; upgrade Vite to 6.4.6 or a later 6.x, with a matching `@vitejs/plugin-react` (4.3.3 only accepts Vite 4 or 5)
+- Add Vitest and Playwright as development-only tools, and ESLint with the React hooks rules
+- Write tests that record today's working behaviour: demo interview, unlocking, history, all pages opening
+- Ignore `.dev.vars`, `.wrangler` and `.env.*`, while keeping `.env.example` tracked
+- Correct the README (`code` folder, version, course name if needed)
+
+**Dependencies and risks:** none before this. The Vite upgrade could change the build, so compare the app before and after.
+
+**Accepted when**
+- A clean clone installs, builds and passes all tests in CI
+- No critical or high advisories remain in the app's packages
+
+### Phase 1: fix existing bugs and close security holes
+
+**Problems and fixes**
+- **App goes blank on an unexpected AI scoring reply** (`aiEngine.js:163`, `FeedbackScreen.jsx`): check and clean every field before use. Add `src/components/ErrorBoundary.jsx` in `App.jsx`.
+- **Long AI interviews are cut off** (`MAX_TURNS`, `aiEngine.js:12`): base the limit on the number of questions. Today 6 questions with follow-ups lose the closing question, and 7–8 question plans can lose main questions.
+- **AI failure throws away all answers** (`InterviewScreen.jsx:284`): add "Try again" from the failed step. "Switch to demo" keeps the plan and answers and continues.
+- **"End" during scoring still saves and jumps to results** (`InterviewScreen.jsx:188`): cancel pending work on exit and ignore late replies, including late speech.
+- **Refresh loses the interview:** save a draft per user and offer "Continue" or "Discard". Confirm before leaving a running interview.
+- **Silence earns points** (`progress.js:58`, `mockEngine.js`): empty answers score the minimum and earn no points or time bonus.
+- **"International" is read as Intern, and unknown skills give a 50% match** (`cvJd.js:104`, `:157`): match whole words, and show "not enough information" instead of a made-up percentage.
+- **Smaller fixes:** keep company/topic after login (`App.jsx:50`), warn when browser storage is full, and report timed-out AI answers correctly.
+
+**Security and privacy**
+- `functions/api/chat.js`: ignore the caller's model; limit body size, message count and output length; add a timeout and clear errors when the provider is down
+- Limit use before accounts exist: a pilot access code kept as a server secret, an origin check, a per-address limit, and a provider spending cap. An origin check alone does not stop scripts.
+- `TermsPage.jsx`, `CvInterviewPage.jsx`: say that CV/JD text goes to the AI provider and that a summary is kept in history
+- `cvJd.js`: replace the CDN readers with bundled, current `pdfjs-dist` and `mammoth`, loaded only when a file is opened
+- `.env.example`: replace `gemini-2.0-flash`, which was listed for shutdown on 1 June 2026
+
+**Dependencies and risks:** needs Phase 0. Cloudflare's rate-limit feature is documented for Workers, but I could not confirm it for Pages; test it on a preview, with a small D1 counter as the fallback. Newer PDF readers may behave differently, so test with sample CVs.
+
+**Accepted when**
+- Every bug above has a passing test, including malformed, slow and failing AI replies
+- Requests that are oversized, over the limit or missing the access code are refused before reaching the provider
+- Demo mode still works offline once the page is loaded
+
+### Phase 2: trustworthy AI and scoring
+
+**Problems:** the browser builds the prompts, so users can alter them. AI may score 1 of 6 questions and be accepted. CV text and answers can try to steer the score. Demo scoring gave keyword nonsense 10/10 and an off-topic story 7.8. The agenda and tips do not work in AI mode.
+
+**Files:** `aiEngine.js`, `cvJd.js`, `mockEngine.js`, `InterviewScreen.jsx`, `FeedbackScreen.jsx`; new `functions/api/interview/reply.js`, `functions/api/interview/evaluate.js`, `functions/api/cv/analyze.js`, `functions/_lib/`
+
+**Technical approach**
+- Move prompts to the server, which reuses the existing `content.js`. The browser sends only settings and answers. Remove the general `/api/chat` route once nothing uses it.
+- Ask for structured JSON with a question number per result. Check it, retry once, then show a clear error. Keep the student's original answers instead of the AI's copy.
+- Let the server track the current question so the agenda and tips work in AI mode
+- Mark CV, JD and answers as untrusted text in prompts, and test common manipulation attempts
+- Demo scoring: match whole words, detect repeated keywords, and cap the total when an answer is off-topic. Label it "practice estimate".
+- Share duplicated logic: one `useInterviewSession` hook for `PracticePage` and `CvInterviewPage`, and one text helper file
+- Keep a set of about 40 answers rated by people, and compare AI and demo scores with it
+
+**Dependencies and risks:** needs Phase 1 and a provider key. Providers differ in structured output, so keep the server check regardless. Scores will change, so store a scoring version with each session.
+
+**Accepted when**
+- Every question has exactly one result, or the user sees a retry option
+- Nonsense and off-topic answers score below 5; the app's own model answers score 8 or more
+- AI scores are within 1.5 points of the human average on at least 80% of the set
+- One full live interview per language succeeds
+
+### Phase 3: English speaking practice
+
+**Problem:** PalSpeak trains interviews only, and voice answers are treated as plain text.
+
+**Files:** `App.jsx`, `Layout.jsx`, `speech.js`, `progress.js`, `achievements.js`, `DashboardPage.jsx`, `HistoryPage.jsx`; new `src/pages/SpeakingPage.jsx`, `src/data/speaking.js`, `src/lib/fluency.js`, `functions/api/speaking/`
+
+**Features**
+- Daily topic, workplace role-play, shadowing (listen and repeat), and free conversation
+- Three levels, with a small offline version of each activity except free conversation
+- Feedback on grammar, vocabulary, speaking pace and filler words
+- Speaking history kept separate from interview scores
+
+**Technical approach**
+- Reuse the interview room's voice, timer and transcript parts
+- Measure pace from speaking time and word count; compare shadowing with the target sentence
+- Improve dictation: restart after silence, choose a voice once voices load, and show a clear typing fallback
+- Do not call any of this "pronunciation"; a transcript cannot measure it
+
+**Dependencies and risks:** needs Phase 2. Browser recognition may drop filler words or silently correct mistakes, so show these results as estimates.
+
+**Accepted when**
+- Each activity works from start to saved feedback by voice and by typing
+- Existing interview history opens unchanged
+- Real microphone checks pass on Chrome, Edge and Android
+
+**Milestone: ready for the academic demo.**
+
+### Phase 4: real accounts and database
+
+**Problems:** accounts live in one browser, passwords use a weak hash, anyone can register as a school, and data cannot move between devices.
+
+**Files:** `auth.js`, `storage.js`, `progress.js`, `AppContext.jsx`, `AuthPage.jsx`, `ProfilePage.jsx`, `OnboardingPage.jsx`; new `wrangler.toml`, `migrations/`, `functions/api/auth/`, `functions/api/me/`, `functions/api/sessions/`, `functions/_middleware.js`
+
+**Technical approach**
+- Cloudflare D1, as the README already proposes, with plain SQL migrations and parameterised queries
+- Tables: `users`, `auth_sessions`, `schools`, `classes`, `class_members`, `practice_sessions`, `answers`, `consents`, `ai_usage`
+- Google sign-in first: no password storage or reset emails. Add email and password only if needed.
+- Sessions in secure, HTTP-only cookies, with protection against cross-site requests
+- The server calculates points and unlocks. The browser's values are not trusted.
+- Offer a one-time import of browser history, marked as imported and excluded from school figures
+- Per-user daily AI limits replace the pilot access code
+- Demo accounts stay local, so offline presentations keep working
+
+**Dependencies and risks:** needs Phases 1 and 2. Cloudflare's free plan allows 10 ms of processing per request, which may be too little for safe password hashing; this is another reason to start with Google. Pages expect instant data today, so loading and error states are needed. Legal review is needed for student data.
+
+**Accepted when**
+- One account shows the same history on two devices
+- Tests prove a user cannot read or change another user's data
+- Export and delete cover all server data
+- A database backup has been restored successfully
+
+### Phase 5: real school dashboard
+
+**Problems:** school figures are generated, class codes do nothing, and only two of the sample sections are labelled.
+
+**Files:** `SchoolPage.jsx`, `schoolData.js`, `OnboardingPage.jsx`, `ProfilePage.jsx`, `LandingPage.jsx`; new `functions/api/school/`
+
+**Work**
+- Schools are approved by the PalSpeak team; the sign-up form can no longer grant the school role
+- Working class codes with expiry, a clear consent step, and leaving a class
+- Real activity, score and class reports, and CSV export
+- Schools see scores and activity, never answers, transcripts or CVs, as the terms promise
+- Protect CSV files from spreadsheet formulas in names
+- Sample data only in the demo school, labelled on every tab
+
+**Dependencies and risks:** needs Phase 4. The main risk is showing one school's data to another, or identifying students in very small classes.
+
+**Accepted when**
+- A student joins with a code and appears in the right class only
+- Cross-school access tests are refused
+- A new school sees an empty state, not invented figures
+
+### Phase 6: pronunciation evaluation
+
+**Problem:** no audio is captured, so real pronunciation feedback is impossible today.
+
+**Files:** `speech.js`, `SpeakingPage.jsx`, `FeedbackScreen.jsx`, `TermsPage.jsx`; new `src/lib/recorder.js`, `functions/api/speech/assess.js`
+
+**Technical approach**
+- Start with shadowing, where the correct sentence is known, then extend to free answers
+- Trial Azure pronunciation assessment for US English: accuracy, fluency and word-level feedback. Hide it behind one server module so it can be replaced.
+- Record short clips after explicit consent, send them through the server, and delete them after scoring
+- Highlight weak words with "listen" and "try again"
+- If the service is off or over budget, speaking practice continues without this score
+
+**Dependencies and risks:** needs Phases 3 and 4. Risks are cost, audio formats on iPhone, and unfair scoring of Vietnamese accents. Confirm current prices and limits before committing.
+
+**Accepted when**
+- Clear and deliberately mispronounced samples are ranked correctly in a test with Vietnamese speakers
+- No audio remains after scoring, and refusing consent blocks nothing else
+- Cost per student is measured and capped
+
+### Phase 7: interface, performance and launch
+
+**Files:** `styles.css`, `Layout.jsx`, `Feedback.jsx`, `Charts.jsx`, `App.jsx`, `index.html`, new `public/_headers`
+
+**Work**
+- Accessibility: keyboard use, focus kept inside dialogs, screen-reader announcements, contrast in both themes
+- Consistent loading, empty, error and offline states; simpler first interview for new users
+- Load pages on demand; the app is one 394 kB script today (131 kB compressed)
+- Security headers and a content policy
+- Error monitoring without answers or CV text in logs, plus cost and uptime alerts
+- Make landing page claims match what exists; payments only if the business plan requires them
+
+**Dependencies and risks:** final pass after Phases 4 and 5; small interface fixes can happen earlier. A strict content policy can block fonts or speech, so test in report-only mode first.
+
+**Accepted when**
+- Main flows work by keyboard and at 320 px width, with no serious automated accessibility issues
+- The production checklist below is complete
+
+## 4. Testing and deployment
+
+- **Every pull request:** lint, unit, API and browser tests run in parallel, then build
+- **AI in CI:** simulated replies only. Run live checks by hand before each release.
+- **Manual before release:** microphone on Chrome, Edge and Android; typing fallback on Safari; sample CV files
+- **Environments:** local, preview and production, each with its own secrets and database
+- **Release:** preview → smoke test → database migration → production → smoke test
+- **Rollback:** redeploy the previous build; migrations must work with the previous version
+- **Demo day:** rehearse offline demo mode, and keep a recorded backup
+
+## 5. Production-readiness checklist
+
+**Reliability**
+- [ ] No open critical or high bugs; all tests pass
+- [ ] AI, speech and database outages show a useful message and lose no answers
+- [ ] Backup restore and rollback have been rehearsed
+
+**Security**
+- [ ] No open AI route; limits and spending caps tested
+- [ ] Server login, roles and data ownership tested
+- [ ] Secrets only on the server; no critical or high package advisories
+- [ ] Security headers active
+
+**Privacy**
+- [ ] Terms match actual data use and name the AI and speech providers
+- [ ] Consent, export, deletion and retention periods work
+- [ ] Legal review completed for student data
+- [ ] Logs contain no answers, CVs or audio
+
+**Quality**
+- [ ] AI scoring meets the Phase 2 target and is described as practice feedback
+- [ ] No sample data outside demo accounts
+- [ ] Accessibility, phone and browser checks pass
+
+**Operations**
+- [ ] Monitoring, cost alerts and a named owner are in place
+- [ ] AI and speech model shutdown dates reviewed
+- [ ] Setup and incident steps documented
+
+## 6. Decisions needed before starting
+
+1. **Backend:** stay on Cloudflare with D1? Recommended: yes. Needed by Phase 4.
+2. **First milestone:** Phases 0–3 for the academic demo? Recommended: yes. If the demo needs accounts across devices, Phase 4 moves before Phase 3.
+3. **Sign-in:** Google first? Recommended: yes. Needed by Phase 4.
+4. **Interface language:** Vietnamese only for now? Recommended: yes, since English would touch every page.
+
+## Sources
+
+- [Vite advisory](https://github.com/advisories/GHSA-p4f5-76q4-ffq7), [mammoth advisory](https://github.com/advisories/GHSA-fp33-4hh4-xjj5)
+- [Gemini deprecations](https://ai.google.dev/gemini-api/docs/deprecations)
+- [Cloudflare rate limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/), [Cloudflare limits](https://developers.cloudflare.com/workers/platform/limits/)
+- [Azure pronunciation assessment](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-pronunciation-assessment)

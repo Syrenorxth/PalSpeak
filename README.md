@@ -128,18 +128,18 @@ Tài khoản và tiến độ lưu riêng trên từng máy, nên trên điện 
 | Cần gì | Không cần gì. | API key (OpenAI hoặc Google Gemini) và mạng Internet. |
 
 Thanh trên cùng của app cho biết đang ở chế độ nào: **Chế độ demo** hoặc **AI sẵn sàng**.
-Nếu AI lỗi giữa buổi, app cho nút **Chuyển sang chế độ demo** để làm tiếp.
+Nếu AI lỗi giữa buổi, app giữ nguyên các câu đã trả lời và cho hai lựa chọn: **Thử lại** hoặc **Tiếp tục ở chế độ demo**.
 
 ### Bật AI thật
 
 1. Trong thư mục dự án, sao chép file `.env.example` thành file mới tên `.env`.
 2. Mở `.env`, điền API key vào dòng `AI_API_KEY=`:
-   - **OpenAI:** lấy key tại platform.openai.com. Giữ nguyên `AI_BASE_URL` và `AI_MODEL=gpt-4o-mini`.
-   - **Google Gemini** (có gói miễn phí): lấy key tại aistudio.google.com, bỏ dấu `#` ở 3 dòng "Cách 2"
-     và thêm dấu `#` vào 3 dòng "Cách 1". Nếu báo lỗi tên model, kiểm tra tên model đang được hỗ trợ trên trang của Google.
+   - **OpenAI:** lấy key tại platform.openai.com. Giữ nguyên `AI_BASE_URL` và `AI_MODEL=gpt-6-luna` (`gpt-4o-mini` ngừng hoạt động ngày 14/01/2027).
+   - **Google Gemini** (có gói miễn phí): lấy key tại aistudio.google.com, bỏ dấu `#` ở 4 dòng `AI_...` của "Cách 2"
+     và thêm dấu `#` vào 4 dòng của "Cách 1". Nếu báo lỗi tên model, kiểm tra tên model đang được hỗ trợ trên trang của Google.
 3. Tắt app (`Ctrl + C`) rồi chạy lại `npm run dev`. App chỉ đọc file `.env` lúc khởi động.
 
-API key chỉ nằm ở máy chủ của Vite (xem `vite.config.js`), trình duyệt chỉ gọi `/api/chat` nên **không nhìn thấy key**.
+API key chỉ nằm ở máy chủ của Vite (`vite.config.js` dùng lại đúng hàm `functions/api/chat.js`), trình duyệt chỉ gọi `/api/chat` nên **không nhìn thấy key**.
 Khi đưa lên mạng, việc này do `functions/api/chat.js` chạy trên Cloudflare đảm nhận (xem mục 13).
 **Tuyệt đối không** đưa file `.env` lên GitHub hay gửi cho người khác (file này đã nằm trong `.gitignore`).
 
@@ -272,7 +272,9 @@ mở doanh nghiệp cấp Trung bình, mở doanh nghiệp cấp Nâng cao, hoà
 - Lịch sử giữ **50 buổi** gần nhất.
 - Mật khẩu chỉ được băm đơn giản để mô phỏng; đây **không phải** cơ chế bảo mật của bản thật.
 - Khi trả lời bằng micro, Chrome/Edge gửi âm thanh lên máy chủ nhận diện giọng nói của Google/Microsoft; PalSpeak chỉ lưu phần chữ.
-- Ở chế độ AI thật, nội dung câu hỏi và câu trả lời (dạng chữ) được gửi tới OpenAI hoặc Google Gemini để chấm.
+- Ở chế độ AI thật, nội dung câu hỏi và câu trả lời (dạng chữ) cùng nội dung CV/JD được gửi tới OpenAI hoặc Google Gemini để xử lý.
+- Không lưu toàn văn CV/JD; lịch sử có giữ kết quả quét, bản tóm tắt và câu hỏi.
+- Buổi phỏng vấn đang dở được lưu nháp trên trình duyệt, tự hết hạn sau 3 ngày. Tải lại trang rồi bấm **Tiếp tục** để làm tiếp.
 
 ## 11. Xử lý lỗi thường gặp
 
@@ -287,7 +289,8 @@ mở doanh nghiệp cấp Trung bình, mở doanh nghiệp cấp Nâng cao, hoà
 | Micro báo "không nghe thấy giọng nói" | Kiểm tra micro/tai nghe, nói to và gần hơn; nhận diện giọng nói cần mạng Internet. |
 | Không nghe thấy câu hỏi được đọc | Kiểm tra loa, bật lại **Đọc câu hỏi thành tiếng** ở bước Thiết lập; máy cần có giọng đọc tiếng Anh/tiếng Việt. |
 | Điện thoại không mở được app | Phải chạy `npm run dev -- --host`, hai máy cùng Wi-Fi, cho phép Node.js qua tường lửa (mục 4). |
-| Chế độ AI báo lỗi | Kiểm tra API key trong `.env`, đã chạy lại `npm run dev` chưa, mạng có ổn không. Bấm **Chuyển sang chế độ demo** để làm tiếp. |
+| Chế độ AI báo lỗi | Kiểm tra API key trong `.env`, đã chạy lại `npm run dev` chưa, mạng có ổn không. Bấm **Thử lại**, hoặc **Tiếp tục ở chế độ demo**; các câu đã trả lời vẫn được giữ. |
+| App hỏi **Mã truy cập AI** | Nhập đúng giá trị `AI_ACCESS_CODE` đã đặt ở máy chủ (cũng nhập được trong **Hồ sơ & cài đặt**). |
 | Không thấy chữ **AI sẵn sàng** dù đã có `.env` | File phải tên đúng `.env` (không phải `.env.txt`), nằm trong thư mục dự án (cùng chỗ với `package.json`), và đã khởi động lại app. |
 | Muốn làm lại từ đầu | **Hồ sơ & cài đặt → Xóa toàn bộ tiến độ**, hoặc **Xóa tài khoản**. |
 
@@ -298,7 +301,7 @@ PalSpeak/
 ├── index.html
 ├── package.json
 ├── package-lock.json          # Khóa phiên bản thư viện, luôn đưa lên GitHub cùng package.json
-├── vite.config.js             # Cấu hình Vite + proxy gọi AI (giấu API key)
+├── vite.config.js             # Cấu hình Vite, chạy functions/api/chat.js khi phát triển trên máy
 ├── .env.example               # Mẫu cấu hình AI (sao chép thành .env)
 ├── eslint.config.js           # Quy tắc kiểm tra code
 ├── vitest.config.js           # Cấu hình kiểm thử logic
@@ -306,7 +309,7 @@ PalSpeak/
 ├── .github/workflows/ci.yml   # Tự kiểm tra khi push lên main hoặc mở pull request
 ├── tests/                     # unit/ (logic) và e2e/ (giao diện trên trình duyệt)
 ├── functions/
-│   └── api/chat.js            # Hàm chạy trên Cloudflare: nhận /api/chat, gọi AI bằng key giữ ở máy chủ
+│   └── api/chat.js            # Hàm chạy trên Cloudflare: kiểm tra mã truy cập, giới hạn lượt gọi, rồi gọi AI
 └── src/
     ├── main.jsx               # Điểm khởi động React
     ├── App.jsx                # Định tuyến các trang, chặn trang cần đăng nhập
@@ -316,6 +319,7 @@ PalSpeak/
     │   └── AppContext.jsx     # Tài khoản, tiến độ, giao diện sáng/tối, thông báo
     ├── services/              # TẦNG GIẢ LẬP MÁY CHỦ – sau này thay bằng gọi API
     │   ├── auth.js            # Đăng ký, đăng nhập, tài khoản demo
+    │   ├── drafts.js          # Bản nháp của buổi phỏng vấn đang dở
     │   ├── demoSeed.js        # 4 buổi luyện mẫu cho tài khoản sinh viên demo
     │   ├── schoolData.js      # Dữ liệu mẫu nhà trường + chỉ số thử nghiệm
     │   └── storage.js         # Đọc/ghi localStorage
@@ -324,6 +328,8 @@ PalSpeak/
     ├── lib/
     │   ├── mockEngine.js      # Chế độ demo: kịch bản phỏng vấn, chấm theo quy tắc, bắt lỗi từng câu
     │   ├── aiEngine.js        # Chế độ AI: người phỏng vấn AI + chấm điểm bằng AI
+    │   ├── interviewEngine.js # Gói hai chế độ về một giao diện, lưu nháp, chuyển AI sang demo
+    │   ├── cvJd.js            # Đọc file CV/JD và quét bằng AI hoặc từ khóa
     │   ├── speech.js          # Đọc thành tiếng và nói thành chữ (Web Speech API)
     │   ├── progress.js        # Điểm rèn luyện, mở khóa, lịch sử, cấp độ, thống kê
     │   ├── achievements.js    # 13 huy hiệu
@@ -333,6 +339,9 @@ PalSpeak/
     │   ├── Charts.jsx         # Biểu đồ SVG: vòng điểm, radar, đường, cột
     │   ├── Mascot.jsx         # Linh vật Pal chuyển động, thẻ bay, hạt lấp lánh
     │   ├── Feedback.jsx       # Thông báo nổi, hộp xác nhận, trạng thái trống
+    │   ├── ErrorBoundary.jsx  # Hiện thông báo thay vì trang trắng khi có lỗi
+    │   ├── ResumeBanner.jsx   # Nhắc làm tiếp buổi đang dở
+    │   ├── AccessCode.jsx     # Ô nhập mã truy cập AI
     │   ├── Brand.jsx          # Logo, ảnh đại diện chữ cái
     │   ├── Icons.jsx          # Bộ biểu tượng
     │   ├── ScoreBar.jsx       # Thanh điểm từng tiêu chí
@@ -377,11 +386,18 @@ Hàm `/api/chat` tính vào hạn mức miễn phí của Cloudflare Workers (kh
 3. Cài đặt build: Framework preset **Vite** (hoặc None), Build command `npm run build`, Build output directory `dist`.
 4. Mục **Settings → Variables and Secrets**, thêm:
    - `AI_API_KEY`: API key (chọn loại **Secret**);
-   - `AI_BASE_URL`, `AI_MODEL`: giống trong `.env.example`;
+   - `AI_ACCESS_CODE`: mã truy cập do nhóm tự đặt, khó đoán (chọn loại **Secret**). **Thiếu mã này thì chế độ AI bị tắt**;
+   - `AI_BASE_URL`, `AI_MODEL`, `AI_REASONING_EFFORT`: giống trong `.env.example`;
    - `AI_ENABLED` = `true` (để giao diện bật chế độ AI ngay cả khi lúc build không đọc được Secret).
 5. Bấm **Save and Deploy**. Mỗi lần push lên GitHub, Cloudflare tự build và cập nhật web.
 
 Không đặt các biến AI thì web vẫn chạy bình thường ở **chế độ demo**.
+
+**Chống lạm dụng và chi phí ngoài ý muốn:**
+
+- Đặt **hạn mức chi tiêu** trên trang của OpenAI/Google. Đây là lớp bảo vệ cuối cùng, nên luôn làm.
+- Nên tạo một database **Cloudflare D1** và gắn vào dự án Pages (**Settings → Bindings**, tên biến `DB`). Khi có D1, số lượt gọi được đếm chính xác trên toàn hệ thống; không có thì mỗi máy chủ Cloudflare tự đếm riêng nên giới hạn lỏng hơn. Bảng dữ liệu được tạo tự động.
+- Giới hạn mặc định: 60 lượt/phút cho một địa chỉ mạng (cả lớp dùng chung Wi-Fi thường chung một địa chỉ) và 3000 lượt/ngày cho toàn hệ thống, đổi bằng `AI_LIMIT_PER_MINUTE`, `AI_LIMIT_PER_DAY`.
 
 **Chạy thử bản build trên máy (tùy chọn):**
 

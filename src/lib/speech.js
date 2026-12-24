@@ -85,7 +85,10 @@ export function useDictation(lang, onFinal) {
   const stop = useCallback((discard = false) => {
     const rec = recRef.current
     if (!rec) return
-    if (discard) rec.abort()
+    if (discard) {
+      rec.onresult = null // lời nói đến muộn không được lọt vào câu trả lời sau
+      rec.abort()
+    }
     else rec.stop()
   }, [])
 

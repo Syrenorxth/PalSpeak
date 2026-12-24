@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { AppProvider, useApp } from './context/AppContext.jsx'
 import { Toaster } from './components/Feedback.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { useRoute, Redirect } from './router.jsx'
 import LandingPage from './pages/LandingPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
@@ -18,11 +19,16 @@ import TermsPage from './pages/TermsPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
 export default function App() {
+  const { path, search } = useRoute()
   return (
-    <AppProvider>
-      <Routes />
-      <Toaster />
-    </AppProvider>
+    <ErrorBoundary>
+      <AppProvider>
+        <ErrorBoundary resetKey={`${path}?${search}`}>
+          <Routes />
+        </ErrorBoundary>
+        <Toaster />
+      </AppProvider>
+    </ErrorBoundary>
   )
 }
 
@@ -47,14 +53,14 @@ function Routes() {
   }
 
   // Các trang còn lại cần đăng nhập
-  if (!user) return <Redirect to={`/login?next=${encodeURIComponent(path)}`} />
+  if (!user) return <Redirect to={`/login?next=${encodeURIComponent(search ? `${path}?${search}` : path)}`} />
   if (user.role === 'student' && !user.onboarded && first !== 'onboarding') return <Redirect to="/onboarding" />
 
   switch (first) {
     case 'onboarding': return <OnboardingPage />
     case 'dashboard': return user.role === 'school' ? <Redirect to="/school" /> : <DashboardPage />
     case 'practice': return <PracticePage key={search} query={query} />
-    case 'cv-interview': return <CvInterviewPage key={search} from={query.from} />
+    case 'cv-interview': return <CvInterviewPage key={search} from={query.from} resume={query.resume} />
     case 'history': return second ? <SessionPage id={second} /> : <HistoryPage />
     case 'library': return <LibraryPage tab={query.tab} />
     case 'achievements': return <AchievementsPage />

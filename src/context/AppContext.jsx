@@ -15,8 +15,6 @@ export function AppProvider({ children }) {
   const [toasts, setToasts] = useState([])
   const toastId = useRef(0)
 
-  useEffect(() => { saveProgress(store.userId, store.data) }, [store])
-
   useEffect(() => {
     const root = document.documentElement
     if (theme === 'system') root.removeAttribute('data-theme')
@@ -39,6 +37,13 @@ export function AppProvider({ children }) {
   }, [])
 
   const dismissToast = useCallback((id) => setToasts((t) => t.filter((x) => x.id !== id)), [])
+
+  // Hết dung lượng hoặc bị chặn lưu trữ: báo một lần, không im lặng làm mất tiến độ.
+  const [saveOk, setSaveOk] = useState(true)
+  useEffect(() => { setSaveOk(saveProgress(store.userId, store.data)) }, [store])
+  useEffect(() => {
+    if (!saveOk) toast('Trình duyệt không lưu được tiến độ (hết dung lượng hoặc chặn lưu trữ). Hãy tải dữ liệu về ở Hồ sơ & cài đặt.', 'warn')
+  }, [saveOk, toast])
 
   const signIn = useCallback((u) => {
     setUser(u)

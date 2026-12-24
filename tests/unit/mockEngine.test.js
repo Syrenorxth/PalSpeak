@@ -75,3 +75,12 @@ describe('chỉ lỗi từng câu', () => {
     expect(issue.fix).not.toMatch(/\bum\b|basically/i)
   })
 })
+
+it('im lặng cả buổi thì mọi tiêu chí ở mức tối thiểu và không có lời khen', () => {
+  const session = createMockSession({ companyId: 'pixelstart', careerId: 'it', topicId: 1, personaId: 'hr', language: 'vi', position: 'Intern' })
+  mockStart(session)
+  while (!mockReply(session, '', true).done);
+  const { answers, overall } = mockEvaluate(session)
+  expect(overall.avg).toBe(1)
+  expect(answers.every((a) => !a.strengths.length && a.timedOut)).toBe(true)
+})

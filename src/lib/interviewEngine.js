@@ -1,0 +1,44 @@
+// Gói hai "bộ máy" phỏng vấn (demo và AI) về cùng một giao diện, kèm lưu nháp và chuyển AI sang demo.
+import { createMockSession, mockStart, mockReply, mockEvaluate } from './mockEngine.js'
+import { createAiSession, aiStart, aiReply, aiEvaluate, packAiSession, unpackAiSession, toDemoSession } from './aiEngine.js'
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// index(): câu chính đang hỏi (chỉ chế độ demo biết chính xác; AI tự dẫn dắt nên trả về null).
+function demoEngine(s) {
+  return {
+    mode: 'demo',
+    plan: s.plan,
+    index: () => (s.reverseAsked ? s.plan.length : s.index),
+    start: async () => { await wait(500); return mockStart(s) },
+    reply: async (text, timedOut, spoken) => { await wait(700); return mockReply(s, text, timedOut, spoken) },
+    evaluate: async () => { await wait(900); return mockEvaluate(s) },
+    pack: () => {
+      const { ctx: _ctx, ...session } = s
+      return { mode: 'demo', session }
+    }
+  }
+}
+
+function aiEngine(s, signal) {
+  return {
+    mode: 'ai',
+    plan: s.plan,
+    index: () => (s.reverseAsked ? s.plan.length : null),
+    start: () => aiStart(s, signal),
+    reply: (text, timedOut, spoken) => aiReply(s, text, timedOut, spoken, signal),
+    evaluate: () => aiEvaluate(s, signal),
+    pack: () => ({ mode: 'ai', session: packAiSession(s) }),
+    toDemo: () => demoEngine(toDemoSession(s))
+  }
+}
+
+// saved: kết quả pack() trong bản nháp, để làm tiếp buổi đang dở.
+export function createEngine(setup, { signal, saved } = {}) {
+  if (saved) {
+    return saved.mode === 'ai'
+      ? aiEngine(unpackAiSession(setup, saved.session), signal)
+      : demoEngine({ ...saved.session, ctx: setup })
+  }
+  return setup.mode === 'ai' ? aiEngine(createAiSession(setup), signal) : demoEngine(createMockSession(setup))
+}

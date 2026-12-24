@@ -1,36 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { COMPANIES, PERSONAS, TOPICS } from '../data/content.js'
-import { createMockSession, mockStart, mockReply, mockEvaluate } from '../lib/mockEngine.js'
-import { createAiSession, aiStart, aiReply, aiEvaluate } from '../lib/aiEngine.js'
+import { createEngine } from '../lib/interviewEngine.js'
 import { speak, stopSpeaking, useDictation, TTS_SUPPORTED } from '../lib/speech.js'
 import { Avatar } from '../components/Brand.jsx'
+import AccessCode from '../components/AccessCode.jsx'
+import { Modal } from '../components/Feedback.jsx'
 import Icon, { MicIcon, SpeakerIcon } from '../components/Icons.jsx'
+import { useApp } from '../context/AppContext.jsx'
+import { removeDraft, saveDraft } from '../services/drafts.js'
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const countWords = (t) => (t.trim() ? t.trim().split(/\s+/).length : 0)
-
-// Gói hai "bộ máy" phỏng vấn về cùng một giao diện.
-// index(): câu chính đang hỏi (chỉ chế độ demo biết chính xác; AI tự dẫn dắt nên trả về null).
-function makeEngine(setup) {
-  if (setup.mode === 'ai') {
-    const s = createAiSession(setup)
-    return {
-      plan: s.plan,
-      index: () => (s.reverseAsked ? s.plan.length : null),
-      start: () => aiStart(s),
-      reply: (text, timedOut, spoken) => aiReply(s, text, timedOut, spoken),
-      evaluate: () => aiEvaluate(s)
-    }
-  }
-  const s = createMockSession(setup)
-  return {
-    plan: s.plan,
-    index: () => (s.reverseAsked ? s.plan.length : s.index),
-    start: async () => { await wait(500); return mockStart(s) },
-    reply: async (text, timedOut, spoken) => { await wait(700); return mockReply(s, text, timedOut, spoken) },
-    evaluate: async () => { await wait(900); return mockEvaluate(s) }
-  }
-}
 
 const KIND_LABEL = { followup: 'Câu hỏi đào sâu', situation: 'Tình huống thay đổi', reverse: 'Câu hỏi cuối buổi · không tính điểm' }
 
@@ -42,24 +21,36 @@ const TIPS = {
   reverse: ['Hỏi về công việc, nhóm hoặc lộ trình học tập', 'Tránh hỏi ngay về lương thưởng ở vòng đầu']
 }
 
-export default function InterviewScreen({ setup, onFinish, onExit, onSwitchToDemo }) {
+// Mỗi lần chờ bộ máy phỏng vấn là một bước có thể gọi lại y nguyên khi lỗi.
+const PHASE_OF = { start: 'starting', reply: 'waiting', evaluate: 'evaluating' }
+const ERROR_TITLE = { start: 'Chưa bắt đầu được buổi phỏng vấn.', reply: 'Chưa gửi được câu trả lời.', evaluate: 'Chưa chấm được điểm.' }
+
+// draft: bản nháp của buổi đang dở (services/drafts.js), để làm tiếp từ đúng chỗ đã dừng.
+export default function InterviewScreen({ setup, draft = null, onFinish, onExit }) {
+  const { user, toast } = useApp()
   // Buổi tạo từ CV và JD (setup.custom) không gắn với doanh nghiệp mô phỏng hay chủ đề nào.
   const company = setup.custom ? { name: setup.custom.company || 'Nhà tuyển dụng' } : COMPANIES.find((c) => c.id === setup.companyId)
   const persona = PERSONAS[setup.personaId]
   const topic = TOPICS.find((t) => t.id === setup.topicId)
   const sessionLabel = setup.custom ? `${setup.custom.role} · Theo CV & JD` : `${setup.position} · Chủ đề ${topic.id}: ${topic.name}`
 
-  const [messages, setMessages] = useState([])
-  const [input, setInput] = useState('')
-  const [phase, setPhase] = useState('starting') // starting | answering | waiting | evaluating | error
-  const [error, setError] = useState('')
-  const [askId, setAskId] = useState(0)
+  const [messages, setMessages] = useState(draft?.messages || [])
+  const [input, setInput] = useState(draft?.input || '')
+  const [phase, setPhase] = useState(draft ? PHASE_OF[draft.step?.name] || 'answering' : 'starting') // starting | answering | waiting | evaluating | error
+  const [error, setError] = useState(null)
+  const [mode, setMode] = useState(setup.mode)
+  const [draftOk, setDraftOk] = useState(true)
+  const [confirmExit, setConfirmExit] = useState(false)
+  const [askId, setAskId] = useState(draft && !draft.step ? 1 : 0)
   const [timeLeft, setTimeLeft] = useState(null)
   const [speakingIdx, setSpeakingIdx] = useState(null)
   const [plan, setPlan] = useState([])
 
   const engineRef = useRef(null)
-  const startedRef = useRef(false)
+  const stepRef = useRef(draft?.step || null) // bước đang chờ hoặc vừa lỗi: { name, said }
+  const abortRef = useRef(null)
+  const resumeTimeRef = useRef(draft?.timeLeft ?? null)
+  const submitRef = useRef(null)
   const inputRef = useRef('')
   const listRef = useRef(null)
   const phaseRef = useRef(phase)
@@ -93,25 +84,69 @@ export default function InterviewScreen({ setup, onFinish, onExit, onSwitchToDem
     const lastIdx = countRef.current + msgs.length - 1
     countRef.current += msgs.length
     setMessages((m) => [...m, ...msgs])
+    resumeTimeRef.current = null
     if (setup.voice && TTS_SUPPORTED) readAloud(msgs.map((x) => x.text).join(' '), lastIdx)
     if (msgs.some((x) => x.ask)) setAskId((n) => n + 1)
   }, [setup.voice, readAloud])
 
-  const fail = (e) => {
-    setError(e.message || String(e))
-    setPhase('error')
+  // Chạy một bước của buổi phỏng vấn. Trả lời đến muộn (đã thoát) bị bỏ qua.
+  const run = async (step) => {
+    const { signal } = abortRef.current
+    const engine = engineRef.current
+    stepRef.current = step
+    phaseRef.current = PHASE_OF[step.name]
+    setError(null)
+    setPhase(PHASE_OF[step.name])
+    try {
+      if (step.name === 'evaluate') {
+        const result = await engine.evaluate()
+        if (signal.aborted) return
+        abortRef.current.abort() // xong buổi: không lưu nháp thêm nữa
+        stopSpeaking()
+        removeDraft(user.id)
+        onFinish(result)
+        return
+      }
+      const { done, messages: next } = step.name === 'start'
+        ? { done: false, messages: await engine.start() }
+        : await engine.reply(step.said.text, step.said.timedOut, step.said.spoken)
+      if (signal.aborted) return
+      pushInterviewer(next)
+      if (done) {
+        run({ name: 'evaluate' })
+      } else {
+        stepRef.current = null
+        setPhase('answering')
+      }
+    } catch (e) {
+      if (signal.aborted) return
+      setError({ step: step.name, code: e?.code, text: e?.message || 'Lỗi không xác định.' })
+      setPhase('error')
+    }
   }
 
-  // Mở đầu buổi phỏng vấn
+  const switchToDemo = () => {
+    engineRef.current = engineRef.current.toDemo()
+    setMode('demo')
+    run(stepRef.current)
+  }
+
+  // Mở đầu hoặc làm tiếp buổi phỏng vấn; rời trang thì hủy mọi yêu cầu đang chờ.
   useEffect(() => {
-    if (startedRef.current) return
-    startedRef.current = true
-    engineRef.current = makeEngine(setup)
-    setPlan(engineRef.current.plan)
-    engineRef.current.start()
-      .then((msgs) => { pushInterviewer(msgs); setPhase('answering') })
-      .catch(fail)
-    return () => stopSpeaking()
+    const controller = new AbortController()
+    abortRef.current = controller
+    // Đợi một nhịp để StrictMode (chạy effect hai lần khi phát triển) không gọi AI hai lần.
+    const id = setTimeout(() => {
+      engineRef.current = createEngine(setup, { signal: controller.signal, saved: draft?.engine })
+      setPlan(engineRef.current.plan)
+      const step = draft ? draft.step : { name: 'start' }
+      if (step) run(step)
+    }, 0)
+    return () => {
+      clearTimeout(id)
+      controller.abort()
+      stopSpeaking()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -120,12 +155,11 @@ export default function InterviewScreen({ setup, onFinish, onExit, onSwitchToDem
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
   }, [messages, phase, dictation.interim])
 
-  const submit = useCallback(async (timedOut = false) => {
-    if (phaseRef.current !== 'answering') return
+  const submit = (timedOut = false) => {
+    if (phaseRef.current !== 'answering' || !engineRef.current) return
     const pending = dictation.interim.trim()
     const text = [inputRef.current.trim(), pending].filter(Boolean).join(' ')
     if (!text && !timedOut) return
-    phaseRef.current = 'waiting' // chặn gửi trùng trước khi React kịp render lại
     if (dictation.listening) dictation.stop(true)
     stopSpeaking()
     speakingRef.current = false
@@ -136,27 +170,14 @@ export default function InterviewScreen({ setup, onFinish, onExit, onSwitchToDem
     countRef.current += 1
     setMessages((m) => [...m, { role: 'candidate', text: text || '(Hết giờ, chưa kịp trả lời)', timedOut, spoken }])
     setInput('')
-    setPhase('waiting')
-    try {
-      const { done, messages: next } = await engineRef.current.reply(text, timedOut, spoken)
-      pushInterviewer(next)
-      if (done) {
-        setPhase('evaluating')
-        const result = await engineRef.current.evaluate()
-        stopSpeaking()
-        onFinish(result)
-      } else {
-        setPhase('answering')
-      }
-    } catch (e) {
-      fail(e)
-    }
-  }, [onFinish, pushInterviewer, dictation])
+    run({ name: 'reply', said: { text, timedOut, spoken } }) // đổi phaseRef ngay nên không gửi trùng được
+  }
+  submitRef.current = submit
 
   // Đồng hồ cho thử thách giới hạn thời gian (tạm dừng khi đang đọc câu hỏi)
   useEffect(() => {
     if (!setup.timeChallenge || askId === 0) return
-    setTimeLeft(persona.timeLimit)
+    setTimeLeft(resumeTimeRef.current ?? persona.timeLimit)
     const id = setInterval(() => {
       setTimeLeft((t) => (t === null || t <= 0 || speakingRef.current ? t : t - 1))
     }, 1000)
@@ -165,8 +186,30 @@ export default function InterviewScreen({ setup, onFinish, onExit, onSwitchToDem
 
   // Hết giờ thì tự gửi phần đang viết hoặc đang nói
   useEffect(() => {
-    if (timeLeft === 0) submit(true)
-  }, [timeLeft, submit])
+    if (timeLeft === 0) submitRef.current(true)
+  }, [timeLeft])
+
+  // Lưu nháp sau mỗi thay đổi để tải lại trang không mất buổi phỏng vấn
+  useEffect(() => {
+    if (!messages.length || !engineRef.current || abortRef.current?.signal.aborted) return
+    const engine = engineRef.current
+    setDraftOk(saveDraft(user.id, { setup: { ...setup, mode: engine.mode }, engine: engine.pack(), messages, input, step: stepRef.current, timeLeft }))
+  }, [messages, input, phase, mode, timeLeft, setup, user.id])
+
+  useEffect(() => {
+    if (!draftOk) toast('Trình duyệt không lưu được bản nháp. Đừng tải lại trang trước khi xong buổi phỏng vấn.', 'warn')
+  }, [draftOk, toast])
+
+  const answered = messages.filter((m) => m.role === 'candidate').length
+  const hasWork = answered > 0 || Boolean(input.trim())
+
+  // Hỏi lại trước khi đóng hoặc tải lại trang
+  useEffect(() => {
+    if (!hasWork) return
+    const warn = (e) => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [hasWork])
 
   const onKey = (e) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -185,13 +228,15 @@ export default function InterviewScreen({ setup, onFinish, onExit, onSwitchToDem
     }
   }
 
-  const exit = () => {
+  const leave = (keepDraft) => {
+    abortRef.current.abort()
     stopSpeaking()
     dictation.stop(true)
+    // Chưa có câu hỏi nào thì buổi này chưa lưu gì: không được xóa bản nháp của buổi trước.
+    if (!keepDraft && messages.length) removeDraft(user.id)
     onExit()
   }
 
-  const answered = messages.filter((m) => m.role === 'candidate').length
   const pct = timeLeft !== null ? (timeLeft / persona.timeLimit) * 100 : 100
   const canAnswer = phase === 'answering'
   const idx = engineRef.current?.index() ?? null
@@ -204,7 +249,7 @@ export default function InterviewScreen({ setup, onFinish, onExit, onSwitchToDem
     phase === 'starting' ? 'Đang vào phòng…'
       : phase === 'waiting' ? 'Đang lắng nghe và suy nghĩ…'
         : phase === 'evaluating' ? 'Đang chấm điểm và chuẩn bị nhận xét…'
-          : phase === 'error' ? 'Mất kết nối'
+          : phase === 'error' ? 'Đang tạm dừng'
             : speakingIdx !== null ? 'Đang nói…'
               : dictation.listening ? 'Đang nghe bạn trả lời…'
                 : 'Đang chờ bạn trả lời'
@@ -222,8 +267,8 @@ export default function InterviewScreen({ setup, onFinish, onExit, onSwitchToDem
         </div>
         <div className="room-top-right">
           <span className="chip-static"><Icon name="globe" size={14} /> {setup.language === 'vi' ? 'Tiếng Việt' : 'English'}</span>
-          <span className="chip-static"><Icon name={setup.mode === 'ai' ? 'sparkles' : 'zap'} size={14} /> {setup.mode === 'ai' ? 'AI thật' : 'Demo'}</span>
-          <button className="btn btn-end small" onClick={exit}><Icon name="phoneOff" size={16} /> Kết thúc</button>
+          <span className="chip-static"><Icon name={mode === 'ai' ? 'sparkles' : 'zap'} size={14} /> {mode === 'ai' ? 'AI thật' : 'Demo'}</span>
+          <button className="btn btn-end small" onClick={() => (hasWork ? setConfirmExit(true) : leave(false))}><Icon name="phoneOff" size={16} /> Kết thúc</button>
         </div>
       </div>
 
@@ -276,13 +321,14 @@ export default function InterviewScreen({ setup, onFinish, onExit, onSwitchToDem
           </div>
 
           {phase === 'error' ? (
-            <div className="card error-box">
-              <strong><Icon name="alert" size={16} /> Không kết nối được với AI.</strong>
-              <p>{error}</p>
-              <p>Kiểm tra API key trong file .env và kết nối mạng, hoặc chuyển sang chế độ demo để tiếp tục.</p>
+            <div className="card error-box" role="alert">
+              <strong><Icon name="alert" size={16} /> {ERROR_TITLE[error.step]}</strong>
+              <p>{error.text}</p>
+              {answered > 0 && <p>Các câu bạn đã trả lời vẫn được giữ nguyên.</p>}
+              {error.code === 'access' && <AccessCode buttonLabel="Lưu mã và thử lại" onSaved={() => run(stepRef.current)} />}
               <div className="actions left">
-                <button className="btn btn-primary small" onClick={onSwitchToDemo}>Chuyển sang chế độ demo</button>
-                <button className="btn btn-ghost small" onClick={onExit}>Quay lại</button>
+                {error.code !== 'access' && <button className="btn btn-primary small" onClick={() => run(stepRef.current)}>Thử lại</button>}
+                {mode === 'ai' && <button className="btn btn-ghost small" onClick={switchToDemo}>Tiếp tục ở chế độ demo</button>}
               </div>
             </div>
           ) : (
@@ -383,6 +429,21 @@ export default function InterviewScreen({ setup, onFinish, onExit, onSwitchToDem
           </div>
         </aside>
       </div>
+
+      <Modal
+        open={confirmExit}
+        title="Dừng buổi phỏng vấn?"
+        onClose={() => setConfirmExit(false)}
+        footer={
+          <>
+            <button className="btn btn-ghost" onClick={() => setConfirmExit(false)}>Ở lại</button>
+            <button className="btn btn-danger-ghost" onClick={() => leave(false)}>Bỏ buổi này</button>
+            {draftOk && <button className="btn btn-primary" onClick={() => leave(true)}>Lưu và thoát</button>}
+          </>
+        }
+      >
+        <p>{draftOk ? 'Lưu lại thì bạn có thể làm tiếp trong 3 ngày trên trình duyệt này. ' : ''}Bỏ buổi này sẽ xóa các câu đã trả lời, không chấm điểm.</p>
+      </Modal>
     </section>
   )
 }

@@ -3,6 +3,9 @@ import { AppShell } from '../components/Layout.jsx'
 import { Avatar } from '../components/Brand.jsx'
 import { Confirm } from '../components/Feedback.jsx'
 import Icon from '../components/Icons.jsx'
+import AccessCode from '../components/AccessCode.jsx'
+import { AI_ENABLED } from '../lib/aiEngine.js'
+import { removeDraft } from '../services/drafts.js'
 import { navigate } from '../router.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { DEFAULT_PREFS } from '../services/auth.js'
@@ -122,6 +125,13 @@ export default function ProfilePage() {
             </section>
           )}
 
+          {!isSchool && AI_ENABLED && (
+            <section className="card">
+              <h3 className="block-title"><Icon name="sparkles" size={16} /> Chế độ AI</h3>
+              <AccessCode onSaved={() => toast('Đã lưu mã truy cập AI trên trình duyệt này.', 'success')} />
+            </section>
+          )}
+
           <section className="card">
             <h3 className="block-title"><Icon name="monitor" size={16} /> Giao diện</h3>
             <div className="segmented">
@@ -155,7 +165,7 @@ export default function ProfilePage() {
         body="Điểm rèn luyện, huy hiệu và lịch sử phỏng vấn sẽ bị xóa khỏi trình duyệt này. Không thể hoàn tác."
         confirmLabel="Xóa tiến độ"
         danger
-        onConfirm={() => { setProgress(resetProgress()); toast('Đã xóa tiến độ.') }}
+        onConfirm={() => { setProgress(resetProgress()); removeDraft(user.id); toast('Đã xóa tiến độ.') }}
         onClose={() => setConfirm(null)}
       />
       <Confirm

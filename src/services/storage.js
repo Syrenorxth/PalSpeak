@@ -9,11 +9,13 @@ export const storage = {
       return fallback
     }
   },
+  // Trả về false khi trình duyệt không lưu được; app vẫn chạy trong phiên hiện tại.
   set(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value))
+      return true
     } catch {
-      // Trình duyệt chặn lưu trữ: bỏ qua, app vẫn chạy trong phiên hiện tại.
+      return false
     }
   },
   remove(key) {

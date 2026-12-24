@@ -1,12 +1,7 @@
 // Phỏng vấn theo CV và JD: đọc file, cho AI quét rồi lập danh sách câu hỏi riêng cho buổi phỏng vấn.
 // Kết quả (plan) có cùng dạng với buildPlan() nên dùng lại được người phỏng vấn AI và chế độ demo.
 import { CAREERS, DEFAULT_CAREER } from '../data/content.js'
-import { AI_ENABLED, chat, parseJson } from './aiEngine.js'
-
-// Thư viện đọc PDF và Word tải từ CDN khi cần, không phải cài thêm gói nào.
-const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs'
-const PDF_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs'
-const MAMMOTH = 'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js'
+import { AI_ENABLED, chat, cleanList, cleanText, parseJson } from './aiEngine.js'
 
 export const ACCEPT = '.pdf,.docx,.txt,.md'
 export const MAX_FILE_MB = 5
@@ -15,19 +10,15 @@ const MAX_CHARS = 6000 // phần gửi cho AI, đủ cho một CV và một JD t
 
 const tidy = (t) => t.replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]{2,}/g, ' ').trim()
 
-function loadScript(src) {
-  return new Promise((resolve, reject) => {
-    const el = document.createElement('script')
-    el.src = src
-    el.onload = resolve
-    el.onerror = () => reject(new Error('Không tải được thư viện đọc file. Kiểm tra kết nối mạng hoặc dán nội dung vào ô bên dưới.'))
-    document.head.appendChild(el)
-  })
-}
+// Thư viện đọc PDF và Word đi kèm app, chỉ tải khi người dùng mở file.
+const loadFailed = () => { throw new Error('Không tải được bộ đọc file. Kiểm tra kết nối mạng hoặc dán nội dung vào ô bên dưới.') }
 
 async function readPdf(file) {
-  const pdfjs = await import(/* @vite-ignore */ PDFJS)
-  pdfjs.GlobalWorkerOptions.workerSrc = PDF_WORKER
+  const [pdfjs, worker] = await Promise.all([
+    import('pdfjs-dist/legacy/build/pdf.min.mjs'),
+    import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
+  ]).catch(loadFailed)
+  pdfjs.GlobalWorkerOptions.workerSrc = worker.default
   const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise
   const pages = []
   for (let i = 1; i <= doc.numPages; i++) {
@@ -39,8 +30,8 @@ async function readPdf(file) {
 }
 
 async function readDocx(file) {
-  if (!window.mammoth) await loadScript(MAMMOTH)
-  const { value } = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })
+  const mammoth = await import('mammoth').catch(loadFailed)
+  const { value } = await (mammoth.default || mammoth).extractRawText({ arrayBuffer: await file.arrayBuffer() })
   return value
 }
 
@@ -76,6 +67,17 @@ const escapeRe = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const has = (text, w) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(w)}(?=$|[^\\p{L}\\p{N}])`, 'iu').test(text)
 const found = (text, list) => list.filter((w) => has(text, w))
 
+// Cùng một kỹ năng nhưng viết khác nhau giữa CV và JD (tiếng Việt / tiếng Anh, có hoặc không dấu chấm).
+const SAME = [
+  ['node.js', 'nodejs'], ['testing', 'unit test'], ['event', 'sự kiện'], ['market research', 'nghiên cứu thị trường'],
+  ['accounting', 'kế toán'], ['audit', 'kiểm toán'], ['financial statement', 'báo cáo tài chính'], ['tax', 'thuế'],
+  ['financial analysis', 'phân tích tài chính'], ['budget', 'ngân sách'], ['sales', 'bán hàng'], ['negotiation', 'đàm phán'],
+  ['customer service', 'chăm sóc khách hàng'], ['presentation', 'thuyết trình'], ['english', 'tiếng anh'],
+  ['communication', 'giao tiếp'], ['teamwork', 'làm việc nhóm'], ['problem solving', 'giải quyết vấn đề'], ['time management', 'quản lý thời gian']
+]
+const skillId = (w) => SAME.find((g) => g.includes(w))?.[0] || w
+const uniqueSkills = (list) => list.filter((w, i) => list.findIndex((x) => skillId(x) === skillId(w)) === i)
+
 function guessCareer(jd, cv, fallback) {
   const scores = CAREERS.map((c) => [c.id, found(jd, SKILLS[c.id]).length * 2 + found(cv, SKILLS[c.id]).length])
   const [id, n] = scores.sort((a, b) => b[1] - a[1])[0]
@@ -101,7 +103,7 @@ function guessCompany(jd) {
 }
 
 function guessLevel(jd, fallback) {
-  if (/intern|thực tập/i.test(jd)) return 'Intern'
+  if (/\binterns?(hips?)?\b|thực tập/i.test(jd)) return 'Intern'
   if (/fresher|mới tốt nghiệp|fresh graduate/i.test(jd)) return 'Fresher'
   return fallback === 'Intern' ? 'Intern' : 'Fresher'
 }
@@ -110,7 +112,7 @@ function guessLevel(jd, fallback) {
 function cvHighlight(cv) {
   // CV dán liền một đoạn thì tách theo câu; bỏ nhãn đầu câu như "Kinh nghiệm:"
   const line = cv.split(/\n|(?<=[.;])\s+/).map((l) => l.replace(/^[•\-–*\s]+/, '').trim())
-    .find((l) => l.length >= 12 && /(dự án|project|thực tập|intern|kinh nghiệm|câu lạc bộ|chiến dịch|campaign)/i.test(l))
+    .find((l) => l.length >= 12 && /(dự án|project|thực tập|\binterns?(hips?)?\b|kinh nghiệm|câu lạc bộ|chiến dịch|campaign)/i.test(l))
   if (!line) return ''
   const text = line.replace(/^[^:]{2,25}:\s*/, '').replace(/[.;]$/, '')
   return text.length <= 120 ? text : text.slice(0, 120).replace(/[,\s][^,\s]*$/, '') + '…'
@@ -150,11 +152,13 @@ function demoAnalyze({ cv, jd, fallbackCareer, fallbackLevel }) {
   const role = guessRole(jd)
   const company = guessCompany(jd)
   const level = guessLevel(jd, fallbackLevel)
-  const jdSkills = [...new Set([...found(jd, SKILLS[careerId]), ...found(jd, SOFT)])]
-  const cvSkills = new Set([...found(cv, SKILLS[careerId]), ...found(cv, SOFT)])
-  const matched = jdSkills.filter((s) => cvSkills.has(s))
-  const gaps = jdSkills.filter((s) => !cvSkills.has(s))
-  const match = jdSkills.length ? Math.round((matched.length / jdSkills.length) * 100) : 50
+  const jdSkills = uniqueSkills([...found(jd, SKILLS[careerId]), ...found(jd, SOFT)])
+  const cvSkills = uniqueSkills([...found(cv, SKILLS[careerId]), ...found(cv, SOFT)])
+  const inCv = (s) => cvSkills.some((x) => skillId(x) === skillId(s))
+  const matched = jdSkills.filter(inCv)
+  const gaps = jdSkills.filter((s) => !inCv(s))
+  // null = JD không có kỹ năng nào nhận ra được, không đủ thông tin để ước tính.
+  const match = jdSkills.length ? Math.round((matched.length / jdSkills.length) * 100) : null
   const highlight = cvHighlight(cv)
   const skill = matched[0] || jdSkills[0]
   const gap = gaps[0]
@@ -230,10 +234,10 @@ function demoAnalyze({ cv, jd, fallbackCareer, fallbackLevel }) {
     level,
     match,
     strengths: matched.length ? matched.map((s) => `CV có thể hiện ${s}, đúng yêu cầu của JD`) : ['Chưa thấy kỹ năng nào trong CV trùng khớp rõ với JD'],
-    gaps: gaps.length ? gaps.map((s) => `JD cần ${s} nhưng CV chưa nhắc tới`) : ['Không thấy kỹ năng nào JD yêu cầu mà CV còn thiếu'],
-    summary: `${role}${at.vi}: CV đáp ứng ${matched.length}/${jdSkills.length || 0} kỹ năng nhận ra trong JD.`,
+    gaps: gaps.length ? gaps.map((s) => `JD cần ${s} nhưng CV chưa nhắc tới`) : [jdSkills.length ? 'Không thấy kỹ năng nào JD yêu cầu mà CV còn thiếu' : 'Chưa nhận ra kỹ năng cụ thể nào trong JD để đối chiếu'],
+    summary: jdSkills.length ? `${role}${at.vi}: CV đáp ứng ${matched.length}/${jdSkills.length} kỹ năng nhận ra trong JD.` : `${role}${at.vi}: chưa đủ thông tin để so sánh CV với JD.`,
     jdSummary: `Vị trí ${role}${at.vi}, cấp độ ${level}. Kỹ năng yêu cầu: ${jdSkills.join(', ') || 'không nhận ra'}.`,
-    cvSummary: `Kỹ năng thể hiện trong CV: ${[...cvSkills].join(', ') || 'không nhận ra'}.${highlight ? ` Nổi bật: ${highlight}.` : ''}`,
+    cvSummary: `Kỹ năng thể hiện trong CV: ${cvSkills.join(', ') || 'không nhận ra'}.${highlight ? ` Nổi bật: ${highlight}.` : ''}`,
     plan,
     mode: 'demo'
   }
@@ -267,31 +271,31 @@ CV:
 
 async function aiAnalyze({ cv, jd, fallbackCareer, fallbackLevel }) {
   const data = parseJson(await chat([{ role: 'user', content: aiPrompt(cv, jd) }], 0.3))
-  const plan = (data.questions || [])
-    .filter((q) => q && q.vi && q.en)
+  const plan = (Array.isArray(data.questions) ? data.questions : [])
+    .filter((q) => cleanText(q?.vi) && cleanText(q?.en))
     .slice(0, 8)
     .map((q) => ({
       kind: KINDS.includes(q.kind) ? q.kind : 'behavior',
-      stage: q.stage || 'Câu hỏi',
-      vi: q.vi,
-      en: q.en,
-      kw: (Array.isArray(q.kw) ? q.kw : []).map((k) => String(k).toLowerCase()).slice(0, 12),
-      outline: q.outline || '',
-      model: q.model_vi || q.model_en ? { vi: q.model_vi || '', en: q.model_en || '' } : undefined
+      stage: cleanText(q.stage) || 'Câu hỏi',
+      vi: cleanText(q.vi),
+      en: cleanText(q.en),
+      kw: cleanList(q.kw, 12).map((k) => k.toLowerCase()),
+      outline: cleanText(q.outline),
+      model: cleanText(q.model_vi) || cleanText(q.model_en) ? { vi: cleanText(q.model_vi), en: cleanText(q.model_en) } : undefined
     }))
   if (plan.length < 3) throw new Error('AI không soạn đủ câu hỏi.')
-  const list = (x) => (Array.isArray(x) ? x.map(String).filter(Boolean).slice(0, 5) : [])
+  const match = parseFloat(data.match)
   return {
-    role: data.role || guessRole(jd),
-    company: data.company || '',
+    role: cleanText(data.role) || guessRole(jd),
+    company: cleanText(data.company),
     careerId: CAREERS.some((c) => c.id === data.career) ? data.career : guessCareer(jd, cv, fallbackCareer),
     level: data.level === 'Intern' || data.level === 'Fresher' ? data.level : guessLevel(jd, fallbackLevel),
-    match: Math.max(0, Math.min(100, Math.round(Number(data.match) || 0))),
-    strengths: list(data.strengths),
-    gaps: list(data.gaps),
-    summary: data.summary || '',
-    jdSummary: data.jd_summary || '',
-    cvSummary: data.cv_summary || '',
+    match: Number.isFinite(match) ? Math.max(0, Math.min(100, Math.round(match))) : null,
+    strengths: cleanList(data.strengths, 5),
+    gaps: cleanList(data.gaps, 5),
+    summary: cleanText(data.summary),
+    jdSummary: cleanText(data.jd_summary),
+    cvSummary: cleanText(data.cv_summary),
     plan,
     mode: 'ai'
   }
@@ -302,10 +306,12 @@ export async function analyzeCvJd({ cv, jd, useAi = AI_ENABLED, fallbackCareer, 
   const input = { cv: tidy(cv), jd: tidy(jd), fallbackCareer, fallbackLevel }
   let analysis
   let warning = ''
+  let code
   if (useAi) {
     try {
       analysis = await aiAnalyze(input)
     } catch (e) {
+      code = e.code
       warning = `AI chưa phân tích được (${e.message}). Đã chuyển sang phân tích theo từ khóa.`
     }
   }
@@ -316,5 +322,5 @@ export async function analyzeCvJd({ cv, jd, useAi = AI_ENABLED, fallbackCareer, 
   // Đoạn trích gửi kèm cho người phỏng vấn AI để hỏi đào sâu đúng chi tiết.
   analysis.cvText = input.cv.slice(0, 2500)
   analysis.jdText = input.jd.slice(0, 2500)
-  return { analysis, warning }
+  return { analysis, warning, code }
 }

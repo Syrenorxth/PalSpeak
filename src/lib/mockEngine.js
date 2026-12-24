@@ -260,6 +260,11 @@ function scoreAnswer(q, text, timedOut, lang = 'vi') {
   const strengths = []
   const improvements = []
 
+  // Không trả lời thì điểm tối thiểu, không có điểm mạnh để khen.
+  if (!n) {
+    return { relevance: 1, clarity: 1, structure: 1, strengths, improvements: [timedOut ? 'Bạn chưa kịp trả lời câu này trong thời gian giới hạn.' : 'Bạn chưa trả lời câu này.'] }
+  }
+
   // Relevance
   const hit = q.kw.filter((k) => lower.includes(k))
   let relevance = clamp(3 + hit.length * 1.5)

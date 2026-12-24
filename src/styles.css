@@ -1192,3 +1192,14 @@ body:has(.cv-fab) .toaster { bottom: 92px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Buổi đang dở, mã truy cập AI, trang báo lỗi ---------- */
+.resume-banner { flex-wrap: wrap; align-items: center; }
+.resume-banner > span { flex: 1 1 260px; }
+.resume-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.access-code { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.access-code .field { flex: 1 1 200px; }
+.cv-privacy { margin-top: 6px; }
+.cv-privacy a { text-decoration: underline; }
+.modal-foot { flex-wrap: wrap; }
+.crash { max-width: 520px; margin: 15vh auto; padding: 24px; }

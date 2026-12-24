@@ -4,6 +4,7 @@ import { tone } from '../components/ScoreBar.jsx'
 import { EmptyState } from '../components/Feedback.jsx'
 import Icon from '../components/Icons.jsx'
 import Mascot from '../components/Mascot.jsx'
+import ResumeBanner from '../components/ResumeBanner.jsx'
 import { Link } from '../router.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { TOPICS, PERSONAS, DEFAULT_CAREER, careerById, companiesOf, defaultPersonaOf } from '../data/content.js'
@@ -49,6 +50,7 @@ export default function DashboardPage() {
 
   return (
     <AppShell title={`${greeting()}, ${givenName(user.name)}`} subtitle={user.target || 'Sẵn sàng cho buổi luyện hôm nay chưa?'}>
+      <ResumeBanner />
       {countdown !== null && countdown >= 0 && (
         <div className="banner">
           <Icon name="calendar" />

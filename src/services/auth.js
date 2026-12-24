@@ -5,6 +5,7 @@
 import { storage, newId, delay } from './storage.js'
 import { saveProgress, removeProgress } from '../lib/progress.js'
 import { seedDemoProgress } from './demoSeed.js'
+import { removeDraft } from './drafts.js'
 
 const USERS = 'palspeak:users'
 const SESSION = 'palspeak:session'
@@ -139,5 +140,6 @@ export async function deleteUser(id) {
   await delay(250)
   writeUsers(readUsers().filter((u) => u.id !== id))
   removeProgress(id)
+  removeDraft(id)
   storage.remove(SESSION)
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { completeLesson, groupKey, isCompanyUnlocked, isTopicUnlocked, levelOf, loadProgress, markStarted, pointsFor, recordSession, resetProgress, saveProgress, saveSurvey, sessionLabel, statsOf, streakOf } from '../../src/lib/progress.js'
+import { completeLesson, groupKey, isCompanyUnlocked, isTopicUnlocked, levelOf, loadProgress, markStarted, pointsFor, pointsForResult, recordSession, resetProgress, saveProgress, saveSurvey, sessionLabel, statsOf, streakOf } from '../../src/lib/progress.js'
 import { awardBadges } from '../../src/lib/achievements.js'
 import { COMPANIES } from '../../src/data/content.js'
 
@@ -82,4 +82,32 @@ it('trao huy hiệu một lần', () => {
   const first = awardBadges(recordSession(resetProgress(), session()))
   expect(first.newly.map((b) => b.id)).toEqual(['first', 'english'])
   expect(awardBadges(first.progress).newly).toEqual([])
+})
+
+describe('câu bỏ trống', () => {
+  const a = (answer, n = 9) => ({ answer, relevance: n, clarity: n, structure: n })
+
+  it('bỏ trống cả buổi: 0 điểm, không thưởng thời gian, không mở chủ đề tiếp theo', () => {
+    const result = { answers: [a('', 1), a('  ', 1), a(undefined, 1)] }
+    expect(pointsForResult(result, true)).toBe(0)
+    const p = recordSession(resetProgress(), { id: 'x', companyId: 'pixelstart', topicId: 1, avg: 1, earned: 0, result })
+    expect(p.points).toBe(0)
+    expect(p.history).toHaveLength(1)
+    expect(isTopicUnlocked(p, 'pixelstart', 2)).toBe(false)
+  })
+
+  it('bỏ trống một phần: chỉ tính câu có trả lời và mất thưởng thời gian', () => {
+    expect(pointsForResult({ answers: [a('có'), a('', 1), a('có')] }, true)).toBe(18)
+  })
+
+  it('trả lời đủ thì tính như trước', () => {
+    expect(pointsForResult({ answers: [a('có', 8), a('có', 8)] }, true)).toBe(pointsFor(8, true))
+  })
+})
+
+it('báo khi trình duyệt không lưu được', () => {
+  expect(saveProgress('u', resetProgress())).toBe(true)
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => { throw new DOMException('full', 'QuotaExceededError') } })
+  expect(saveProgress('u', resetProgress())).toBe(false)
+  expect(saveProgress(null, resetProgress())).toBe(true)
 })

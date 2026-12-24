@@ -3,7 +3,7 @@ import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 
 export default [
-  { ignores: ['dist', 'coverage', 'playwright-report', 'test-results', '.wrangler'] },
+  { ignores: ['dist', 'dist-ai', 'coverage', 'playwright-report', 'test-results', '.wrangler'] },
   js.configs.recommended,
   {
     rules: {

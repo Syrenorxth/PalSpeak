@@ -220,7 +220,7 @@ export default function FeedbackScreen({ result, setup, survey, onSurvey, onRetr
                   <div className="two-col">
                     <div className="pros">
                       <h4><Icon name="check" size={15} /> Điểm mạnh</h4>
-                      <ul>{a.strengths.map((s, j) => <li key={j}>{s}</li>)}</ul>
+                      <ul>{a.strengths.length ? a.strengths.map((s, j) => <li key={j}>{s}</li>) : <li>Chưa có điểm mạnh nào để ghi nhận.</li>}</ul>
                     </div>
                     <div className="cons">
                       <h4><Icon name="target" size={15} /> Cần cải thiện</h4>

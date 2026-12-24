@@ -35,7 +35,7 @@ const FAQ = [
   ['Tôi cần cài thêm phần mềm gì?', 'Không. PalSpeak chạy trên trình duyệt. Để trả lời bằng micro, hãy dùng Chrome hoặc Edge.'],
   ['Phỏng vấn bằng tiếng Anh hay tiếng Việt?', 'Mặc định là tiếng Anh vì nhiều doanh nghiệp, nhất là công ty nước ngoài, phỏng vấn một phần bằng tiếng Anh. Bạn có thể đổi sang tiếng Việt; phần nhận xét luôn bằng tiếng Việt.'],
   ['Điểm số có phải đánh giá chính thức không?', 'Không. Điểm chỉ giúp bạn biết cần luyện thêm phần nào, không thay thế đánh giá của nhà tuyển dụng.'],
-  ['Dữ liệu của tôi được lưu ở đâu?', 'Ở bản thử nghiệm, tài khoản và tiến độ được lưu ngay trên trình duyệt của bạn. Giọng nói do trình duyệt xử lý, PalSpeak không lưu bản ghi âm.'],
+  ['Dữ liệu của tôi được lưu ở đâu?', 'Ở bản thử nghiệm, tài khoản và tiến độ được lưu ngay trên trình duyệt của bạn. Giọng nói do trình duyệt xử lý, PalSpeak không lưu bản ghi âm. Khi dùng chế độ AI, câu trả lời dạng chữ và nội dung CV/JD được gửi tới nhà cung cấp AI để xử lý.'],
   ['Nhà trường xem được những gì?', 'Số liệu tổng hợp theo lớp: số buổi luyện, điểm trung bình theo tiêu chí, sinh viên cần hỗ trợ. Nhà trường không xem được nội dung câu trả lời.']
 ]
 

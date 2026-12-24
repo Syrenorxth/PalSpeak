@@ -4,17 +4,20 @@ import { useRef, useState } from 'react'
 import { AppShell } from '../components/Layout.jsx'
 import { Avatar } from '../components/Brand.jsx'
 import Icon from '../components/Icons.jsx'
+import AccessCode from '../components/AccessCode.jsx'
+import ResumeBanner from '../components/ResumeBanner.jsx'
 import InterviewScreen from '../screens/InterviewScreen.jsx'
 import FeedbackScreen from '../screens/FeedbackScreen.jsx'
 import { useApp } from '../context/AppContext.jsx'
-import { navigate } from '../router.jsx'
+import { Link, navigate } from '../router.jsx'
 import { careerById, personasOf, POSITIONS } from '../data/content.js'
 import { AI_ENABLED } from '../lib/aiEngine.js'
 import { TTS_SUPPORTED } from '../lib/speech.js'
 import { analyzeCvJd, readFileText, ACCEPT, MAX_FILE_MB, MIN_CHARS } from '../lib/cvJd.js'
 import { DEFAULT_PREFS } from '../services/auth.js'
 import { newId } from '../services/storage.js'
-import { recordSession, pointsFor, markStarted, saveSurvey, groupKey } from '../lib/progress.js'
+import { isCvDraft, loadDraft } from '../services/drafts.js'
+import { recordSession, pointsForResult, markStarted, saveSurvey, groupKey } from '../lib/progress.js'
 import { awardBadges } from '../lib/achievements.js'
 
 const TITLES = {
@@ -82,6 +85,9 @@ function DocInput({ id, label, hint, placeholder, value, onChange }) {
 }
 
 function MatchBar({ value }) {
+  if (value === null || value === undefined) {
+    return <div className="match-bar"><div className="match-head"><span>Mức độ phù hợp với JD</span><strong>Chưa đủ thông tin</strong></div></div>
+  }
   const tone = value >= 70 ? 'good' : value >= 45 ? 'mid' : 'low'
   return (
     <div className={`match-bar ${tone}`}>
@@ -91,7 +97,7 @@ function MatchBar({ value }) {
   )
 }
 
-export default function CvInterviewPage({ from }) {
+export default function CvInterviewPage({ from, resume: wantsResume }) {
   const { user, progress, setProgress, toast } = useApp()
   const prefs = { ...DEFAULT_PREFS, ...user.prefs }
   const setupOf = (a) => {
@@ -108,14 +114,19 @@ export default function CvInterviewPage({ from }) {
     }
   }
   // Mở lại từ lịch sử (?from=<id>): dùng lại kết quả quét đã lưu, vào thẳng bước kiểm tra.
-  const saved = progress.history.find((h) => h.id === from && h.custom)?.custom
-  const [screen, setScreen] = useState(saved ? 'review' : 'input')
+  const [draft, setDraft] = useState(() => {
+    const d = wantsResume ? loadDraft(user.id) : null
+    return d && isCvDraft(d) ? d : null
+  })
+  const saved = draft?.setup.custom || progress.history.find((h) => h.id === from && h.custom)?.custom
+  const [screen, setScreen] = useState(draft ? 'interview' : saved ? 'review' : 'input')
   const [cv, setCv] = useState(saved?.cvText || '')
   const [jd, setJd] = useState(saved?.jdText || '')
   const [busy, setBusy] = useState(false)
   const [analysis, setAnalysis] = useState(saved || null)
+  const [needsCode, setNeedsCode] = useState(false)
   const [showQuestions, setShowQuestions] = useState(false)
-  const [setup, setSetup] = useState(saved ? setupOf(saved) : null)
+  const [setup, setSetup] = useState(draft?.setup || (saved ? setupOf(saved) : null))
   const [result, setResult] = useState(null)
   const [sessionKey, setSessionKey] = useState(0)
 
@@ -129,8 +140,9 @@ export default function CvInterviewPage({ from }) {
   const scan = async () => {
     setBusy(true)
     try {
-      const { analysis: a, warning } = await analyzeCvJd({ cv, jd, fallbackCareer: user.career, fallbackLevel: user.position })
+      const { analysis: a, warning, code } = await analyzeCvJd({ cv, jd, fallbackCareer: user.career, fallbackLevel: user.position })
       if (warning) toast(warning, 'warn')
+      setNeedsCode(code === 'access')
       setAnalysis(a)
       setShowQuestions(false)
       setSetup(setupOf(a))
@@ -140,7 +152,17 @@ export default function CvInterviewPage({ from }) {
     }
   }
 
+  const resume = (d) => {
+    if (!isCvDraft(d)) return false
+    setDraft(d)
+    setAnalysis(d.setup.custom)
+    setSetup(d.setup)
+    setSessionKey((k) => k + 1)
+    go('interview')
+  }
+
   const start = () => {
+    setDraft(null)
     setProgress(markStarted)
     setSessionKey((k) => k + 1)
     go('interview')
@@ -149,7 +171,7 @@ export default function CvInterviewPage({ from }) {
   // Lưu vào lịch sử và cộng điểm rèn luyện giống buổi luyện theo lộ trình.
   const finish = (evaluation) => {
     const a = setup.custom
-    const earned = pointsFor(evaluation.overall.avg, setup.timeChallenge)
+    const earned = pointsForResult(evaluation, setup.timeChallenge)
     const id = newId()
     const cvInfo = { role: a.role, company: a.company, careerId: a.careerId, level: a.level, match: a.match }
     const previous = progress.history.find((h) => groupKey(h) === groupKey({ kind: 'cv', cv: cvInfo }))
@@ -189,13 +211,21 @@ export default function CvInterviewPage({ from }) {
 
   return (
     <AppShell title={title} subtitle={subtitle} focus={screen === 'interview'}>
+      {(screen === 'input' || screen === 'review') && <ResumeBanner onResume={resume} />}
+
       {screen === 'input' && (
         <section className="screen">
           <div className="cv-intro card">
             <span className="cv-intro-icon"><Icon name="sparkles" size={22} /></span>
             <div>
               <strong>AI đọc CV của bạn và JD của nhà tuyển dụng, rồi soạn 6 câu hỏi sát với vị trí đó.</strong>
-              <p className="muted small">Câu hỏi sẽ đào sâu đúng dự án bạn ghi trong CV và hỏi vào những kỹ năng JD yêu cầu mà CV còn thiếu. CV chỉ dùng cho buổi này, PalSpeak không lưu lại.</p>
+              <p className="muted small">Câu hỏi sẽ đào sâu đúng dự án bạn ghi trong CV và hỏi vào những kỹ năng JD yêu cầu mà CV còn thiếu.</p>
+              <p className="muted small cv-privacy">
+                <Icon name="shield" size={14} /> {AI_ENABLED
+                  ? 'Nội dung CV và JD được gửi tới nhà cung cấp AI (OpenAI hoặc Google Gemini) để phân tích. '
+                  : 'Ở chế độ demo, CV và JD chỉ được xử lý trên trình duyệt này. '}
+                PalSpeak không lưu toàn văn CV/JD, nhưng giữ kết quả quét, bản tóm tắt và câu hỏi trong lịch sử trên trình duyệt này. Nên xóa số điện thoại, địa chỉ và giấy tờ cá nhân trước khi gửi. <Link to="/terms">Xem quyền riêng tư</Link>
+              </p>
             </div>
           </div>
           <div className="cv-grid">
@@ -237,6 +267,7 @@ export default function CvInterviewPage({ from }) {
               <span className="kicker">{analysis.mode === 'ai' ? 'AI đã quét CV & JD' : 'Quét theo từ khóa (demo)'}</span>
               <h3 className="cv-role">{analysis.role}</h3>
               <p className="muted">{[analysis.company, careerById(analysis.careerId).name, `${analysis.level} · ${POSITIONS[analysis.level]}`].filter(Boolean).join(' · ')}</p>
+              {needsCode && <AccessCode buttonLabel="Lưu mã và quét lại bằng AI" onSaved={scan} busy={busy} />}
               <MatchBar value={analysis.match} />
               {analysis.summary && <p>{analysis.summary}</p>}
               <div className="two-col cv-fit">
@@ -344,9 +375,9 @@ export default function CvInterviewPage({ from }) {
         <InterviewScreen
           key={sessionKey}
           setup={setup}
+          draft={draft}
           onFinish={finish}
           onExit={() => go('review')}
-          onSwitchToDemo={() => { update({ mode: 'demo' }); setSessionKey((k) => k + 1) }}
         />
       )}
 

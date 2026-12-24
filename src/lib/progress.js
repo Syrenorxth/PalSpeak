@@ -14,8 +14,9 @@ export function loadProgress(userId) {
   return saved ? { ...empty(), ...saved } : empty()
 }
 
+// Trả về false khi trình duyệt không lưu được (hết dung lượng, chặn lưu trữ).
 export function saveProgress(userId, p) {
-  if (userId) storage.set(keyOf(userId), p)
+  return userId ? storage.set(keyOf(userId), p) : true
 }
 
 export function removeProgress(userId) {
@@ -59,6 +60,16 @@ export function pointsFor(avg, timeChallenge) {
   return Math.round(avg * 3) + (timeChallenge ? 5 : 0)
 }
 
+const answered = (a) => Boolean(a.answer?.trim())
+
+// Điểm cho cả buổi: câu bỏ trống không có điểm, và chỉ thưởng thời gian khi trả lời đủ mọi câu.
+export function pointsForResult(result, timeChallenge) {
+  const { answers } = result
+  if (!answers.some(answered)) return 0
+  const total = answers.filter(answered).reduce((s, a) => s + (a.relevance + a.clarity + a.structure) / 3, 0)
+  return pointsFor(total / answers.length, timeChallenge && answers.every(answered))
+}
+
 export function completeLesson(p, topicId) {
   if (p.lessons[topicId]) return { progress: p, earned: 0 }
   return {
@@ -76,10 +87,11 @@ export function markStarted(p) {
 // Buổi theo CV & JD vẫn được cộng điểm nhưng không tính là đã qua chủ đề nào trong lộ trình.
 export function recordSession(p, s) {
   const key = doneKey(s.companyId, s.topicId)
+  const silent = s.result?.answers && !s.result.answers.some(answered) // bỏ trống cả buổi thì không mở chủ đề tiếp theo
   return {
     ...p,
     points: p.points + s.earned,
-    done: isCvSession(s) ? p.done : { ...p.done, [key]: Math.max(p.done[key] ?? 0, s.avg) },
+    done: isCvSession(s) || silent ? p.done : { ...p.done, [key]: Math.max(p.done[key] ?? 0, s.avg) },
     history: [{ at: new Date().toISOString(), ...s }, ...p.history].slice(0, 50)
   }
 }

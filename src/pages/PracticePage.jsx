@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { AppShell } from '../components/Layout.jsx'
 import Stepper from '../components/Stepper.jsx'
+import ResumeBanner from '../components/ResumeBanner.jsx'
 import CareerScreen from '../screens/CareerScreen.jsx'
 import CompanyScreen from '../screens/CompanyScreen.jsx'
 import SetupScreen from '../screens/SetupScreen.jsx'
@@ -12,10 +13,11 @@ import { useApp } from '../context/AppContext.jsx'
 import { navigate } from '../router.jsx'
 import { COMPANIES, TOPICS, DEFAULT_CAREER, careerOf, defaultPersonaOf } from '../data/content.js'
 import { AI_ENABLED } from '../lib/aiEngine.js'
-import { completeLesson, recordSession, pointsFor, markStarted, saveSurvey, isCompanyUnlocked, isTopicUnlocked } from '../lib/progress.js'
+import { completeLesson, recordSession, pointsForResult, markStarted, saveSurvey, isCompanyUnlocked, isTopicUnlocked } from '../lib/progress.js'
 import { awardBadges } from '../lib/achievements.js'
 import { DEFAULT_PREFS } from '../services/auth.js'
 import { newId } from '../services/storage.js'
+import { isCvDraft, loadDraft } from '../services/drafts.js'
 
 const STEP_OF = { career: 0, companies: 1, setup: 2, learn: 3, interview: 4, feedback: 5 }
 const TITLES = {
@@ -39,8 +41,14 @@ export default function PracticePage({ query }) {
   const { user, progress, setProgress, toast } = useApp()
   const prefs = { ...DEFAULT_PREFS, ...user.prefs }
   const [init] = useState(() => initialFrom(query, progress))
-  const [screen, setScreen] = useState(init.company ? 'setup' : 'career')
+  // Buổi đang dở cần làm tiếp (?resume=1 hoặc bấm Tiếp tục), null khi bắt đầu buổi mới.
+  const [draft, setDraft] = useState(() => {
+    const d = query.resume ? loadDraft(user.id) : null
+    return d && !isCvDraft(d) ? d : null
+  })
+  const [screen, setScreen] = useState(draft ? 'interview' : init.company ? 'setup' : 'career')
   const [setup, setSetup] = useState(() => {
+    if (draft) return draft.setup
     const position = user.position || 'Intern'
     return {
       careerId: init.careerId || user.career || DEFAULT_CAREER,
@@ -69,7 +77,16 @@ export default function PracticePage({ query }) {
     go('setup')
   }
 
+  const resume = (d) => {
+    if (isCvDraft(d)) return false
+    setDraft(d)
+    setSetup(d.setup)
+    setSessionKey((k) => k + 1)
+    go('interview')
+  }
+
   const startInterview = () => {
+    setDraft(null)
     setProgress(markStarted)
     setSessionKey((k) => k + 1)
     go('interview')
@@ -83,7 +100,7 @@ export default function PracticePage({ query }) {
   }
 
   const finishInterview = (evaluation) => {
-    const earned = pointsFor(evaluation.overall.avg, setup.timeChallenge)
+    const earned = pointsForResult(evaluation, setup.timeChallenge)
     const id = newId()
     const previous = progress.history.find((h) => h.companyId === setup.companyId && h.topicId === setup.topicId)
     const recorded = recordSession(progress, {
@@ -122,6 +139,8 @@ export default function PracticePage({ query }) {
     <AppShell title={title} subtitle={subtitle} focus={screen === 'interview'}>
       {STEP_OF[screen] !== undefined && screen !== 'interview' && <Stepper current={STEP_OF[screen]} />}
 
+      {['career', 'companies', 'setup'].includes(screen) && <ResumeBanner onResume={resume} />}
+
       {screen === 'career' && <CareerScreen current={setup.careerId} onPick={(careerId) => { update({ careerId }); go('companies') }} />}
       {screen === 'companies' && <CompanyScreen careerId={setup.careerId} progress={progress} onPick={chooseCompany} onBack={() => go('career')} />}
       {screen === 'setup' && (
@@ -147,9 +166,9 @@ export default function PracticePage({ query }) {
         <InterviewScreen
           key={sessionKey}
           setup={setup}
+          draft={draft}
           onFinish={finishInterview}
           onExit={() => go('setup')}
-          onSwitchToDemo={() => { update({ mode: 'demo' }); setSessionKey((k) => k + 1) }}
         />
       )}
       {screen === 'feedback' && result && (

@@ -1203,3 +1203,25 @@ body:has(.cv-fab) .toaster { bottom: 92px; }
 .cv-privacy a { text-decoration: underline; }
 .modal-foot { flex-wrap: wrap; }
 .crash { max-width: 520px; margin: 15vh auto; padding: 24px; }
+
+/* ---------- Luyện nói tiếng Anh ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.speak-card { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.speak-card .block-title { margin-bottom: 0; }
+.speak-card > .btn { align-self: flex-start; }
+.speak-card summary, .speaking-result summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.speak-card details .stack { margin-top: 10px; }
+.speak-today { font-size: 19px; font-weight: 700; line-height: 1.35; }
+.speak-teaser { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.speak-teaser > div { flex: 1; min-width: 0; }
+.caption-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.word-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.word-chips .tag { background: var(--surface); color: var(--ink-2); }
+.shadow-check { display: flex; flex-direction: column; gap: 10px; }
+.shadow-line { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.shadow-words { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 17px; font-weight: 600; }
+.shadow-words .heard { color: var(--good); }
+.shadow-words .missed { color: var(--low); text-decoration: underline wavy; text-underline-offset: 4px; }
+.shadow-list { padding-left: 20px; display: flex; flex-direction: column; gap: 14px; }
+.shadow-list li .tag { margin-top: 4px; }
+@media (max-width: 640px) { .speak-teaser { flex-wrap: wrap; } }

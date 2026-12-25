@@ -11,12 +11,20 @@ export const completion = (content) => Response.json({ choices: [{ message: { co
 // Nạp lại các hàm máy chủ để bộ đếm trong bộ nhớ bắt đầu từ 0.
 export async function loadRoutes() {
   vi.resetModules()
-  const [reply, evaluate, analyze] = await Promise.all([
+  const [reply, evaluate, analyze, speakingReply, speakingEvaluate, transcribe, synthesize] = await Promise.all([
     import('../../functions/api/interview/reply.js'),
     import('../../functions/api/interview/evaluate.js'),
-    import('../../functions/api/cv/analyze.js')
+    import('../../functions/api/cv/analyze.js'),
+    import('../../functions/api/speaking/reply.js'),
+    import('../../functions/api/speaking/evaluate.js'),
+    import('../../functions/api/speech/transcribe.js'),
+    import('../../functions/api/speech/synthesize.js')
   ])
-  return { '/api/interview/reply': reply, '/api/interview/evaluate': evaluate, '/api/cv/analyze': analyze }
+  return {
+    '/api/interview/reply': reply, '/api/interview/evaluate': evaluate, '/api/cv/analyze': analyze,
+    '/api/speaking/reply': speakingReply, '/api/speaking/evaluate': speakingEvaluate,
+    '/api/speech/transcribe': transcribe, '/api/speech/synthesize': synthesize
+  }
 }
 
 export const requestTo = (path, body, { origin = ORIGIN, code = 'mã-lớp', ip = '1.1.1.1' } = {}) => new Request(`${ORIGIN}${path}`, {

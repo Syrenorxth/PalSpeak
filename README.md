@@ -123,7 +123,7 @@ Tài khoản và tiến độ lưu riêng trên từng máy, nên trên điện 
 |---|---|---|
 | Khi nào dùng | Mặc định khi chưa có API key. Hợp để trình chiếu vì không phụ thuộc mạng. | Khi muốn trải nghiệm đầy đủ. |
 | Người phỏng vấn | Đi theo kịch bản soạn sẵn, hỏi đào sâu theo quy tắc. | Câu hỏi chính giữ nguyên văn; AI viết lời dẫn theo vai và câu đào sâu dựa trên chính câu bạn vừa trả lời. |
-| Chấm điểm | **Điểm ước tính** theo quy tắc: từ ngữ đúng chủ đề, độ dài, cấu trúc câu. Câu lạc đề hoặc nhồi từ khóa dưới 5 điểm. | AI chấm và nhận xét chi tiết. |
+| Chấm điểm | **Điểm ước tính** theo quy tắc: từ ngữ đúng chủ đề, độ dài, cấu trúc câu. Phần lớn câu lạc đề hoặc nhồi từ khóa bị chấm dưới 5, nhưng quy tắc chỉ nhìn chữ nên vẫn có thể bỏ sót. | AI chấm và nhận xét chi tiết. |
 | Câu trả lời mẫu | Câu mẫu soạn sẵn. | AI viết lại dựa trên kinh nghiệm bạn đã kể. |
 | Cần gì | Không cần gì. | API key (OpenAI hoặc Google Gemini) và mạng Internet. |
 
@@ -145,13 +145,13 @@ và điểm tính theo quy tắc. App luôn ghi nhãn **AI mô phỏng** và **�
 3. Tắt app (`Ctrl + C`) rồi chạy lại `npm run dev`. App chỉ đọc file `.env` lúc khởi động.
 
 API key và toàn bộ lời nhắc cho AI chỉ nằm ở máy chủ (`functions/`, được `vite.config.js` dùng lại khi chạy trên máy). Trình duyệt chỉ gửi lựa chọn và câu trả lời
-tới `/api/interview/reply`, `/api/interview/evaluate`, `/api/cv/analyze` nên **không nhìn thấy key** và không sửa được luật chấm.
+tới các API trong `functions/api` (phỏng vấn, CV, luyện nói) nên **không nhìn thấy key** và không sửa được luật chấm.
 Khi đưa lên mạng, các hàm này chạy trên Cloudflare (xem mục 13).
 **Tuyệt đối không** đưa file `.env` lên GitHub hay gửi cho người khác (file này đã nằm trong `.gitignore`).
 
 ## 6. Giọng nói và ngôn ngữ phỏng vấn
 
-Giọng nói dùng **Web Speech API** có sẵn trong trình duyệt: miễn phí, không cần API key, không cài thêm gì.
+Mặc định giọng nói dùng **Web Speech API** có sẵn trong trình duyệt: miễn phí, không cần API key, không cài thêm gì.
 
 - **Đọc câu hỏi (Text-to-Speech):** người phỏng vấn tự đọc câu hỏi thành tiếng (bật/tắt ở bước Thiết lập).
   Có nút **Nghe lại** để nghe câu hỏi lần nữa, và nút **Nghe mẫu** ở câu trả lời mẫu. Đồng hồ tạm dừng trong lúc đang đọc.
@@ -160,6 +160,30 @@ Giọng nói dùng **Web Speech API** có sẵn trong trình duyệt: miễn ph�
 - **Ngôn ngữ:** mặc định phỏng vấn bằng **tiếng Anh** (câu hỏi, câu đào sâu, câu mẫu, giọng đọc en-US) vì nhiều doanh nghiệp, nhất là công ty nước ngoài,
   phỏng vấn một phần bằng tiếng Anh. Phần **nhận xét luôn bằng tiếng Việt**. Có thể đổi sang tiếng Việt ở bước Thiết lập
   hoặc đặt mặc định trong **Hồ sơ & cài đặt**.
+
+- **Khi im lặng:** micro tự nghe tiếp, không bị tắt lúc bạn dừng lại suy nghĩ.
+
+### Giọng nói qua máy chủ (tùy chọn)
+
+Safari và Firefox không có sẵn nhận diện giọng nói. Có thể bật **Cloudflare Workers AI** để các trình duyệt này cũng dùng được micro, và để câu tiếng Anh được đọc bằng giọng tự nhiên hơn:
+
+1. Điền `CLOUDFLARE_ACCOUNT_ID` và `CLOUDFLARE_API_TOKEN` vào `.env` (cách tạo token ghi trong `.env.example`), rồi chạy lại app.
+2. Lần đầu bấm micro, app hỏi đồng ý ghi âm. Từ chối thì vẫn luyện bằng cách gõ.
+
+Token chỉ nằm ở máy chủ. Bản ghi âm không được lưu. Mỗi ngày có trần số giây nhận diện và số ký tự đọc; hết trần thì app quay về giọng của trình duyệt hoặc gõ phím.
+Phần này đã kiểm thử với dịch vụ giả lập, **chưa kiểm thử với token Cloudflare thật**. Giọng đọc của Cloudflare chỉ có tiếng Anh; tiếng Việt luôn dùng giọng của trình duyệt.
+
+### Luyện nói tiếng Anh
+
+| Hoạt động | Làm gì | Không cần mạng |
+|---|---|---|
+| Chủ đề hằng ngày | Nói 40–90 giây về một câu hỏi, mỗi ngày một câu mới | Có |
+| Đóng vai nơi làm việc | 4 lượt trò chuyện với đồng nghiệp, quản lý, khách hàng | Có (kịch bản soạn sẵn) |
+| Nghe và nói lại | Nghe 5 câu, nói lại, xem từ nào bị thiếu | Có |
+| Trò chuyện tự do | 6 lượt với người bạn AI | Không, cần chế độ AI |
+
+Có ba trình độ A2, B1, B2. Nhận xét gồm ngữ pháp, từ vựng, tốc độ nói và từ đệm. Tất cả là **ước tính từ phần chữ đã nhận diện, không phải điểm phát âm**.
+Ở chế độ demo, ngữ pháp chỉ kiểm tra khoảng 18 lỗi phổ biến. Buổi luyện nói lưu riêng, không cộng điểm rèn luyện và không đổi điểm phỏng vấn.
 
 ## 7. Các trang trong app
 
@@ -170,10 +194,11 @@ Giọng nói dùng **Web Speech API** có sẵn trong trình duyệt: miễn ph�
 | Tạo hồ sơ | `#/onboarding` | 3 bước: trường & chuyên ngành → mục tiêu & ngày phỏng vấn → tùy chọn luyện tập |
 | Tổng quan | `#/dashboard` | Điểm, chuỗi ngày luyện, buổi luyện được gợi ý, biểu đồ điểm, biểu đồ 3 tiêu chí, lộ trình doanh nghiệp, đếm ngược ngày phỏng vấn |
 | Luyện phỏng vấn | `#/practice` | Ngành → doanh nghiệp → thiết lập → học trước → phỏng vấn → kết quả |
-| Lịch sử & tiến bộ | `#/history` | Biểu đồ điểm, so sánh lần đầu với lần gần nhất, lọc theo doanh nghiệp/chủ đề, xuất CSV |
+| Luyện nói tiếng Anh | `#/speaking`, `#/speaking/<mã buổi>` | Bốn hoạt động luyện nói ở ba trình độ, nhận xét từng buổi |
+| Lịch sử & tiến bộ | `#/history` | Hai thẻ Phỏng vấn và Luyện nói. Biểu đồ điểm, so sánh lần đầu với lần gần nhất, lọc theo doanh nghiệp/chủ đề, xuất CSV |
 | Xem lại một buổi | `#/history/<mã buổi>` | Toàn bộ kết quả chi tiết của buổi đó |
 | Thư viện | `#/library` | Bài học, ngân hàng câu hỏi (có dàn ý và câu mẫu nghe được), 3 người phỏng vấn, mẹo hỏi lại nhà tuyển dụng |
-| Huy hiệu | `#/achievements` | Cấp độ hiện tại và 13 huy hiệu |
+| Huy hiệu | `#/achievements` | Cấp độ hiện tại và 15 huy hiệu |
 | Hồ sơ & cài đặt | `#/profile` | Sửa hồ sơ, tùy chọn mặc định, giao diện sáng/tối, chế độ trình bày, tải dữ liệu, xóa tiến độ, xóa tài khoản |
 | Nhà trường | `#/school` | Tổng quan: sinh viên đã kích hoạt, số buổi theo tuần, điểm theo tiêu chí, sinh viên cần hỗ trợ |
 | | `#/school/students` | Danh sách sinh viên, tìm kiếm, lọc theo lớp, xuất CSV |
@@ -269,9 +294,10 @@ Ngoài điểm, mỗi câu còn có:
 
 **Cấp độ:** Tân binh (0) → Ứng viên tiềm năng (60) → Ứng viên vững vàng (150) → Sẵn sàng đi làm (300).
 
-**Huy hiệu (13 cái):** buổi đầu tiên, học trước, học đủ 3 bài, phỏng vấn bằng tiếng Anh, trả lời bằng micro,
+**Huy hiệu (15 cái):** buổi đầu tiên, học trước, học đủ 3 bài, phỏng vấn bằng tiếng Anh, trả lời bằng micro,
 bật giới hạn thời gian, đạt 8.0 trở lên, tăng 1 điểm so với lần đầu, 5 buổi, chuỗi 3 ngày liên tiếp,
-mở doanh nghiệp cấp Trung bình, mở doanh nghiệp cấp Nâng cao, hoàn thành cả 3 chủ đề ở một doanh nghiệp.
+mở doanh nghiệp cấp Trung bình, mở doanh nghiệp cấp Nâng cao, hoàn thành cả 3 chủ đề ở một doanh nghiệp,
+buổi luyện nói đầu tiên, thử ba hoạt động luyện nói. Chuỗi ngày tính cả ngày luyện nói.
 
 ## 10. Dữ liệu được lưu ở đâu
 
@@ -294,7 +320,7 @@ mở doanh nghiệp cấp Trung bình, mở doanh nghiệp cấp Nâng cao, hoà
 | `npm install` báo lỗi | Kiểm tra mạng; xóa thư mục `node_modules` rồi chạy lại `npm install`. |
 | Trang trắng, không hiện gì | Chạy `git pull` để lấy code mới nhất (lỗi trang trắng trên Chrome bản mới đã được sửa). Nếu vẫn trắng, bấm `F12` → tab **Console**, chụp màn hình lỗi màu đỏ gửi nhóm. |
 | Địa chỉ không phải `5173` | Cổng 5173 đang bị chiếm (thường do đang chạy app ở một Terminal khác). Dùng địa chỉ Terminal hiện ra, hoặc tắt Terminal cũ. |
-| Nút micro bị mờ | Đang dùng trình duyệt không hỗ trợ (Firefox, Safari...). Mở bằng Chrome hoặc Edge. |
+| Nút micro bị mờ | Đang dùng trình duyệt không hỗ trợ (Firefox, Safari...). Mở bằng Chrome hoặc Edge, hoặc bật giọng nói qua máy chủ (mục 6). |
 | Bấm micro báo chưa được cấp quyền | Bấm biểu tượng ổ khóa cạnh thanh địa chỉ → cho phép **Micro** → tải lại trang. |
 | Micro báo "không nghe thấy giọng nói" | Kiểm tra micro/tai nghe, nói to và gần hơn; nhận diện giọng nói cần mạng Internet. |
 | Không nghe thấy câu hỏi được đọc | Kiểm tra loa, bật lại **Đọc câu hỏi thành tiếng** ở bước Thiết lập; máy cần có giọng đọc tiếng Anh/tiếng Việt. |
@@ -323,10 +349,14 @@ PalSpeak/
 ├── functions/                 # Máy chủ, chạy trên Cloudflare
 │   ├── api/interview/         # reply.js: lượt nói tiếp theo; evaluate.js: chấm điểm cả buổi
 │   ├── api/cv/analyze.js      # Quét CV và JD
+│   ├── api/speaking/          # Luyện nói: reply.js (người đối thoại), evaluate.js (nhận xét)
+│   ├── api/speech/            # transcribe.js (nói thành chữ), synthesize.js (đọc thành tiếng)
 │   └── _lib/
 │       ├── guard.js           # Kiểm tra mã truy cập, nguồn gọi, giới hạn lượt gọi
 │       ├── provider.js        # Gọi AI, kiểm tra kết quả, tự gọi lại một lần
 │       ├── simulated.js       # AI mô phỏng
+│       ├── speech.js          # Dịch vụ giọng nói Cloudflare Workers AI
+│       ├── speaking.js        # Kiểm tra dữ liệu buổi luyện nói
 │       ├── prompts.js         # Toàn bộ lời nhắc cho AI
 │       ├── interview.js       # Kiểm tra dữ liệu gửi lên, xác định đang ở câu nào
 │       └── errors.js          # Lỗi có thông báo cho người dùng
@@ -345,6 +375,7 @@ PalSpeak/
     │   └── storage.js         # Đọc/ghi localStorage
     ├── data/
     │   ├── content.js         # Ngành, doanh nghiệp, người phỏng vấn, bài học, câu hỏi, câu mẫu
+    │   ├── speaking.js        # Chủ đề, tình huống, câu mẫu của phần luyện nói
     │   └── rubric.js          # Tiêu chí, trọng số, ngưỡng và phiên bản cách chấm
     ├── lib/
     │   ├── mockEngine.js      # Chế độ demo: kịch bản phỏng vấn
@@ -358,9 +389,13 @@ PalSpeak/
     │   ├── cvJd.js            # Đọc file CV/JD, quét bằng AI hoặc từ khóa
     │   ├── cvRules.js         # So khớp CV với JD theo từ khóa (máy chủ dùng chung)
     │   ├── text.js            # Hàm xử lý chữ dùng chung
-    │   ├── speech.js          # Đọc thành tiếng và nói thành chữ (Web Speech API)
+    │   ├── speech.js          # Đọc thành tiếng và nói thành chữ (trình duyệt hoặc máy chủ)
+    │   ├── recorder.js        # Ghi âm thành WAV 16 kHz
+    │   ├── consent.js         # Đồng ý ghi âm
+    │   ├── fluency.js         # Tốc độ, từ đệm, ngữ pháp, từ vựng, so sánh câu nói lại
+    │   ├── speakingEngine.js  # Buổi luyện nói: demo hoặc AI
     │   ├── progress.js        # Điểm rèn luyện, mở khóa, lịch sử, cấp độ, thống kê
-    │   ├── achievements.js    # 13 huy hiệu
+    │   ├── achievements.js    # 15 huy hiệu
     │   └── format.js          # Định dạng ngày giờ, xuất CSV
     ├── components/            # Thành phần dùng chung
     │   ├── Layout.jsx         # Khung trang: thanh bên, thanh trên, đầu/cuối trang chủ

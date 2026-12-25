@@ -3,8 +3,9 @@ import { COMPANIES, PERSONAS, TOPICS } from '../data/content.js'
 import { createEngine } from '../lib/interviewEngine.js'
 import { AI_MODE, MODES, modeOf } from '../lib/modes.js'
 import { countWords } from '../lib/text.js'
-import { speak, stopSpeaking, useDictation, TTS_SUPPORTED } from '../lib/speech.js'
+import { speak, stopSpeaking, useDictation, useHoldSubmit, TTS_SUPPORTED, TYPING_HINT } from '../lib/speech.js'
 import { Avatar } from '../components/Brand.jsx'
+import VoiceConsent from '../components/VoiceConsent.jsx'
 import AccessCode from '../components/AccessCode.jsx'
 import { Modal } from '../components/Feedback.jsx'
 import Icon, { MicIcon, SpeakerIcon } from '../components/Icons.jsx'
@@ -64,6 +65,8 @@ export default function InterviewScreen({ setup, draft = null, onFinish, onExit 
     spokenRef.current = true
     setInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${text}` : text))
   })
+
+  const hold = useHoldSubmit(dictation, submitRef)
 
   // ---------- Text-to-Speech ----------
   const readAloud = useCallback((text, idx) => {
@@ -156,7 +159,7 @@ export default function InterviewScreen({ setup, draft = null, onFinish, onExit 
   }, [messages, phase, dictation.interim])
 
   const submit = (timedOut = false) => {
-    if (phaseRef.current !== 'answering' || !engineRef.current) return
+    if (phaseRef.current !== 'answering' || !engineRef.current || hold(timedOut)) return
     const pending = dictation.interim.trim()
     const text = [inputRef.current.trim(), pending].filter(Boolean).join(' ')
     if (!text && !timedOut) return
@@ -340,7 +343,7 @@ export default function InterviewScreen({ setup, draft = null, onFinish, onExit 
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={onKey}
                 placeholder={canAnswer ? 'Nhập câu trả lời, hoặc bấm micro để nói… (Ctrl + Enter để gửi)' : phase === 'evaluating' ? 'Đang chấm điểm…' : 'Chờ người phỏng vấn…'}
-                disabled={!canAnswer}
+                disabled={!canAnswer || dictation.transcribing}
                 rows={4}
               />
               {dictation.listening && (
@@ -348,13 +351,14 @@ export default function InterviewScreen({ setup, draft = null, onFinish, onExit 
                   <span className="rec-dot" /> Đang nghe… {dictation.interim && <em>{dictation.interim}</em>}
                 </div>
               )}
+              {dictation.transcribing && <div className="live-transcript" role="status">Đang chuyển lời nói thành chữ…</div>}
               {dictation.error && <div className="mic-error"><Icon name="alert" size={14} /> {dictation.error}</div>}
               <div className="composer-bar">
                 <div className="composer-left">
                   <button
                     className={`btn mic ${dictation.listening ? 'on' : ''}`}
                     onClick={toggleMic}
-                    disabled={!canAnswer || !dictation.supported}
+                    disabled={!canAnswer || !dictation.supported || dictation.transcribing}
                     title={dictation.supported ? 'Trả lời bằng giọng nói' : 'Trình duyệt chưa hỗ trợ nhận diện giọng nói, hãy dùng Chrome hoặc Edge'}
                   >
                     <MicIcon /> {dictation.listening ? 'Dừng nói' : 'Nói câu trả lời'}
@@ -366,12 +370,12 @@ export default function InterviewScreen({ setup, draft = null, onFinish, onExit 
                     </span>
                   )}
                 </div>
-                <button className="btn btn-accent" onClick={() => submit(false)} disabled={!canAnswer || !(input.trim() || dictation.interim.trim())}>
+                <button className="btn btn-accent" onClick={() => submit(false)} disabled={!canAnswer || dictation.transcribing || !(input.trim() || dictation.interim.trim() || (dictation.viaServer && dictation.listening))}>
                   <Icon name="send" size={16} /> Gửi câu trả lời
                 </button>
               </div>
               {!dictation.supported && (
-                <p className="muted small">Trình duyệt này chưa hỗ trợ nói thành chữ. Hãy mở bằng Chrome hoặc Edge để dùng micro.</p>
+                <p className="muted small">{TYPING_HINT}</p>
               )}
             </div>
           )}
@@ -431,6 +435,7 @@ export default function InterviewScreen({ setup, draft = null, onFinish, onExit 
         </aside>
       </div>
 
+      <VoiceConsent dictation={dictation} />
       <Modal
         open={confirmExit}
         title="Dừng buổi phỏng vấn?"

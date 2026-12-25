@@ -3,11 +3,20 @@ import react from '@vitejs/plugin-react'
 import * as reply from './functions/api/interview/reply.js'
 import * as evaluate from './functions/api/interview/evaluate.js'
 import * as analyze from './functions/api/cv/analyze.js'
+import * as speakingReply from './functions/api/speaking/reply.js'
+import * as speakingEvaluate from './functions/api/speaking/evaluate.js'
+import * as transcribe from './functions/api/speech/transcribe.js'
+import * as synthesize from './functions/api/speech/synthesize.js'
+import { speechFeatures } from './functions/_lib/speech.js'
 
 const ROUTES = {
   '/api/interview/reply': reply,
   '/api/interview/evaluate': evaluate,
-  '/api/cv/analyze': analyze
+  '/api/cv/analyze': analyze,
+  '/api/speaking/reply': speakingReply,
+  '/api/speaking/evaluate': speakingEvaluate,
+  '/api/speech/transcribe': transcribe,
+  '/api/speech/synthesize': synthesize
 }
 
 // Khi chạy trên máy (npm run dev, npm run preview), /api/* dùng đúng các hàm trong functions/api
@@ -30,7 +39,7 @@ function localApi(env) {
       }
       res.statusCode = response.status
       response.headers.forEach((v, k) => res.setHeader(k, v))
-      res.end(await response.text())
+      res.end(Buffer.from(await response.arrayBuffer()))
     } catch {
       res.statusCode = 500
       res.end()
@@ -47,7 +56,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), localApi(env)],
-    define: { __AI_ENABLED__: JSON.stringify(enabled), __AI_SIMULATED__: JSON.stringify(simulated) },
+    define: {
+      __AI_ENABLED__: JSON.stringify(enabled),
+      __AI_SIMULATED__: JSON.stringify(simulated),
+      __SPEECH__: JSON.stringify(speechFeatures(env))
+    },
     server: { port: 5173, open: true }
   }
 })

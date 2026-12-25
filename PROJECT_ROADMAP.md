@@ -12,8 +12,9 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 |---|---|
 | 0: safety net | Done, merged in PR #1 (`7bdd66f`) |
 | 1: bugs and security | Done, merged in PR #2 (`262ac64`); deployment steps below are still open |
-| 2: trustworthy AI and scoring | Code complete on `phase-2-ai-scoring`, awaiting review; two acceptance checks need a provider key and team ratings |
-| 3–7 | Not started |
+| 2: trustworthy AI and scoring | Done, merged in PR #3 (`a6e3d46`); three checks below still need a provider key and team ratings |
+| 3: English speaking practice | Code complete on `feature/palspeak-remaining-phases`; real-microphone checks BLOCKED (need a person and devices) |
+| 4–7 | In progress on the same branch, one final pull request |
 
 **Phase 2 acceptance**
 - [x] Every question has exactly one result, or the user sees a retry option
@@ -21,6 +22,13 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 - [ ] Real AI: the same check, using `npm run scoring -- --ai` (needs a provider key)
 - [ ] AI scores within 1.5 points of the human average on at least 80% of the 40 samples (needs a key and team ratings, see `scoring/README.md`)
 - [ ] One full live interview per language (needs a key)
+
+**Phase 3 acceptance**
+- [x] PASS: each activity works from start to saved feedback by typing (browser tests); free conversation needs AI mode and was tested with the simulated AI
+- [x] PASS: existing interview history opens unchanged, and speaking sessions change no interview score or point
+- [x] PASS (simulated input only): voice flow with a scripted recogniser, and real recording from Chromium's fake microphone sent through the server
+- [ ] BLOCKED: real microphone on Chrome, Edge and Android
+- [ ] BLOCKED: Cloudflare speech with a real token; free conversation and feedback with a real AI provider
 
 **Pending from Phase 1**
 - [ ] Cloudflare: set `AI_ACCESS_CODE` as a secret (AI mode stays off without it)
@@ -38,10 +46,9 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 - Main questions are now asked word for word; the AI writes only the greeting, the short reactions and the follow-up questions
 
 **Next steps**
-1. Review Phase 2, then commit and open a pull request
+1. Finish Phases 4 to 7 on `feature/palspeak-remaining-phases`, then open one pull request for review
 2. Add a provider key to the local `.env`, collect team ratings and finish the three open Phase 2 checks
 3. Finish the pending Phase 1 deployment items
-4. Phase 3 needs separate approval
 
 ## 1. What was real and what was simulated at the audit
 

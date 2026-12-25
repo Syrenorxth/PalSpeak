@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { readdirSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { ENV as env, completion, loadRoutes, requestTo } from './server.js'
 
@@ -99,10 +100,11 @@ it('đếm bằng D1: tự tạo bảng, giữ số đếm khi máy chủ khởi
   vi.useRealTimers()
 })
 
-it('cả ba API đều đi qua lớp bảo vệ', async () => {
+it('mọi API đều đi qua lớp bảo vệ', async () => {
+  const e = { ...env, CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'token' }
   for (const path of Object.keys(routes)) {
-    await refused(await call(ok, { path, code: 'sai' }), 401, 'access')
-    await refused(await call(ok, { path, origin: 'https://evil.example' }), 403, 'origin')
+    await refused(await call(ok, { e, path, code: 'sai' }), 401, 'access')
+    await refused(await call(ok, { e, path, origin: 'https://evil.example' }), 403, 'origin')
   }
   expect(provider).not.toHaveBeenCalled()
 })
@@ -114,6 +116,8 @@ it('lần tự gọi lại cũng tính vào hạn mức ngày', async () => {
 })
 
 it('không có đường nào để dùng máy chủ như một AI đa năng', async () => {
-  expect(Object.keys(routes)).toHaveLength(3)
+  // So với file thật trên đĩa: thêm API mới mà quên kiểm thử lớp bảo vệ thì bài này báo lỗi.
+  const files = readdirSync('functions/api', { recursive: true }).map((f) => String(f).replaceAll('\\', '/')).filter((f) => f.endsWith('.js'))
+  expect(files.map((f) => `/api/${f.slice(0, -3)}`).sort()).toEqual(Object.keys(routes).sort())
   await expect(import(/* @vite-ignore */ '../../functions/api/chat.js')).rejects.toThrow()
 })

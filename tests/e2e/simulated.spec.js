@@ -57,3 +57,42 @@ test('không còn API nhận lời nhắc tùy ý', async ({ page, baseURL }) =>
   expect(await status('/api/interview/reply', 'GET')).toBe(405)
   expect((await page.request.post(`${baseURL}api/interview/reply`, { data: {}, headers: { Origin: 'https://evil.example' } })).status()).toBe(403)
 })
+
+test('trò chuyện tự do với AI mô phỏng', async ({ page }) => {
+  await loginDemo(page)
+  await page.goto('#/speaking')
+  await page.getByRole('button', { name: 'Bắt đầu trò chuyện' }).click()
+  for (let i = 1; i <= 2; i++) {
+    await page.locator('#answer:enabled').fill('I am agree with you about this weekend.')
+    await page.getByRole('button', { name: 'Gửi', exact: true }).click()
+    await expect(page.locator('.msg.interviewer:not(.typing)')).toHaveCount(i + 1)
+  }
+  await page.getByRole('button', { name: 'Kết thúc và xem nhận xét' }).click()
+  await expect(page.locator('.speaking-result')).toContainText('không phải của AI thật')
+  await expect(page.locator('.issues li')).toHaveCount(2)
+})
+
+// Ghi âm thật trong trình duyệt từ micro giả của Chromium, gửi file WAV qua máy chủ. Chỉ phần nhận diện là mô phỏng.
+test('trình duyệt không tự nhận diện được: hỏi đồng ý, ghi âm rồi gửi máy chủ', async ({ page }) => {
+  await page.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition })
+  await loginDemo(page)
+  await page.goto('#/speaking')
+  await page.getByRole('button', { name: 'Nói về chủ đề hôm nay' }).click()
+  const mic = page.getByRole('button', { name: 'Bắt đầu nói' })
+  await mic.click()
+  await page.getByRole('button', { name: 'Không, tôi sẽ gõ' }).click()
+  await expect(page.locator('#answer')).toBeEnabled() // từ chối không chặn việc luyện
+  await mic.click()
+  await page.getByRole('button', { name: 'Đồng ý ghi âm' }).click()
+  await expect(page.locator('.live-transcript')).toBeVisible()
+  await page.waitForTimeout(1500)
+  const sent = page.waitForRequest('**/api/speech/transcribe')
+  await page.getByRole('button', { name: 'Xong, xem nhận xét' }).click() // gửi thẳng khi đang ghi âm
+  expect((await sent).postDataBuffer().subarray(0, 4).toString()).toBe('RIFF')
+  await expect(page).toHaveURL(/#\/speaking\/\w+$/)
+  await page.locator('summary').click()
+  await expect(page.locator('.msg.candidate')).toContainText('simulated transcript')
+  await page.goto('#/profile')
+  await page.getByRole('button', { name: 'Rút lại đồng ý' }).click()
+  expect(await page.evaluate(() => localStorage.getItem('palspeak:voice-consent'))).toBeNull()
+})

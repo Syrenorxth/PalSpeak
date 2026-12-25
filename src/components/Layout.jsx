@@ -11,6 +11,7 @@ const NAV = {
   student: [
     { to: '/dashboard', label: 'Tổng quan', icon: 'home' },
     { to: '/practice', label: 'Luyện phỏng vấn', icon: 'chat' },
+    { to: '/speaking', label: 'Luyện nói tiếng Anh', icon: 'mic' },
     { to: '/history', label: 'Lịch sử & tiến bộ', icon: 'chart' },
     { to: '/library', label: 'Thư viện', icon: 'book' },
     { to: '/achievements', label: 'Huy hiệu', icon: 'award' }

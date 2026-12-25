@@ -7,7 +7,7 @@ import { averageOf } from './scoring.js'
 
 const keyOf = (userId) => `palspeak:progress:${userId}`
 
-const empty = () => ({ points: 0, lessons: {}, done: {}, history: [], presenter: false, started: 0, badges: {} })
+const empty = () => ({ points: 0, lessons: {}, done: {}, history: [], speaking: [], presenter: false, started: 0, badges: {} })
 
 export function loadProgress(userId) {
   if (!userId) return empty()
@@ -103,6 +103,11 @@ export function recordSession(p, s) {
   }
 }
 
+// Buổi luyện nói lưu riêng: không có điểm số, không cộng điểm rèn luyện, không ảnh hưởng tới lịch sử phỏng vấn.
+export function recordSpeaking(p, s) {
+  return { ...p, speaking: [{ at: new Date().toISOString(), ...s }, ...(p.speaking || [])].slice(0, 50) }
+}
+
 export function saveSurvey(p, sessionId, survey) {
   return {
     ...p,
@@ -138,7 +143,7 @@ export function statsOf(p) {
     sessions: n,
     avg: avgOf((x) => x.avg),
     best: n ? Math.max(...h.map((x) => x.avg)) : 0,
-    streak: streakOf(h),
+    streak: streakOf([...h, ...(p.speaking || [])]), // ngày nào có luyện, phỏng vấn hay luyện nói, đều tính
     criteria: { relevance: crit('relevance'), clarity: crit('clarity'), structure: crit('structure') }
   }
 }

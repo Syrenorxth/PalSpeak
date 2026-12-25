@@ -12,6 +12,7 @@ import { DEFAULT_PREFS } from '../services/auth.js'
 import { CAREERS, DEFAULT_CAREER } from '../data/content.js'
 import { resetProgress } from '../lib/progress.js'
 import { STT_SUPPORTED, TTS_SUPPORTED } from '../lib/speech.js'
+import { hasVoiceConsent, setVoiceConsent } from '../lib/consent.js'
 import { fmtDate, downloadFile } from '../lib/format.js'
 
 const THEMES = [['light', 'Sáng', 'sun'], ['dark', 'Tối', 'moon'], ['system', 'Theo hệ thống', 'monitor']]
@@ -35,6 +36,7 @@ export default function ProfilePage() {
   const [prefs, setPrefs] = useState({ ...DEFAULT_PREFS, ...user.prefs })
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(null)
+  const [voiceOk, setVoiceOk] = useState(hasVoiceConsent)
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
   const save = async (patch, msg) => {
@@ -121,6 +123,12 @@ export default function ProfilePage() {
               <p className="muted small">
                 Trình duyệt: đọc thành tiếng {TTS_SUPPORTED ? 'được hỗ trợ' : 'không hỗ trợ'} · trả lời bằng micro {STT_SUPPORTED ? 'được hỗ trợ' : 'cần Chrome hoặc Edge'}.
               </p>
+              {voiceOk && (
+                <p className="muted small">
+                  Bạn đã đồng ý gửi bản ghi âm lên máy chủ để nhận diện giọng nói.{' '}
+                  <button className="link-btn" onClick={() => { setVoiceConsent(false); setVoiceOk(false); toast('Đã rút lại đồng ý ghi âm.') }}>Rút lại đồng ý</button>
+                </p>
+              )}
               <button className="btn btn-primary small" disabled={busy} onClick={() => save({ prefs }, 'Đã lưu tùy chọn luyện tập.')}>Lưu tùy chọn</button>
             </section>
           )}
@@ -162,7 +170,7 @@ export default function ProfilePage() {
       <Confirm
         open={confirm === 'reset'}
         title="Xóa toàn bộ tiến độ?"
-        body="Điểm rèn luyện, huy hiệu và lịch sử phỏng vấn sẽ bị xóa khỏi trình duyệt này. Không thể hoàn tác."
+        body="Điểm rèn luyện, huy hiệu, lịch sử phỏng vấn và luyện nói sẽ bị xóa khỏi trình duyệt này. Không thể hoàn tác."
         confirmLabel="Xóa tiến độ"
         danger
         onConfirm={() => { setProgress(resetProgress()); removeDraft(user.id); toast('Đã xóa tiến độ.') }}

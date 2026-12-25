@@ -4,7 +4,8 @@ import { LineChart, Meter } from '../components/Charts.jsx'
 import { tone } from '../components/ScoreBar.jsx'
 import { EmptyState } from '../components/Feedback.jsx'
 import Icon from '../components/Icons.jsx'
-import { Link } from '../router.jsx'
+import SpeakingHistory from '../components/SpeakingHistory.jsx'
+import { Link, navigate } from '../router.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { TOPICS, PERSONAS, CAREERS, companiesOf } from '../data/content.js'
 import { statsOf, trendKey, scoringKey, sessionLabel, isCvSession } from '../lib/progress.js'
@@ -13,7 +14,16 @@ import { fmtDateTime, fmtShort, score1, downloadFile, toCsv } from '../lib/forma
 
 const matchCompany = (h, company) => company === 'all' || (company === 'cv' ? isCvSession(h) : h.companyId === company)
 
-export default function HistoryPage() {
+function Tabs({ tab }) {
+  return (
+    <nav className="tabs" aria-label="Loại lịch sử">
+      <button className={tab ? '' : 'on'} aria-pressed={!tab} onClick={() => navigate('/history')}><Icon name="chat" size={16} /> Phỏng vấn</button>
+      <button className={tab ? 'on' : ''} aria-pressed={Boolean(tab)} onClick={() => navigate('/history?tab=speaking')}><Icon name="mic" size={16} /> Luyện nói</button>
+    </nav>
+  )
+}
+
+export default function HistoryPage({ tab }) {
   const { progress } = useApp()
   const [company, setCompany] = useState('all')
   const [topic, setTopic] = useState('all')
@@ -50,9 +60,19 @@ export default function HistoryPage() {
     downloadFile('palspeak-lich-su.csv', toCsv(data), 'text/csv;charset=utf-8')
   }
 
+  if (tab === 'speaking') {
+    return (
+      <AppShell title="Lịch sử & tiến bộ" subtitle="Các buổi luyện nói tiếng Anh">
+        <Tabs tab="speaking" />
+        <div className="card"><SpeakingHistory list={progress.speaking} /></div>
+      </AppShell>
+    )
+  }
+
   if (!progress.history.length) {
     return (
       <AppShell title="Lịch sử & tiến bộ" subtitle="Theo dõi điểm qua từng buổi">
+        <Tabs />
         <div className="card">
           <EmptyState icon="chart" title="Chưa có buổi phỏng vấn nào" action={<Link to="/practice" className="btn btn-primary">Bắt đầu luyện</Link>}>
             Sau mỗi buổi, kết quả chi tiết sẽ được lưu ở đây để bạn xem lại và so sánh.
@@ -68,6 +88,7 @@ export default function HistoryPage() {
       subtitle="Theo dõi điểm qua từng buổi"
       actions={<button className="btn btn-ghost small hide-xs" onClick={exportCsv}><Icon name="download" size={16} /> Xuất CSV</button>}
     >
+      <Tabs />
       <div className="stats">
         <div className="stat card"><span className="stat-icon brand"><Icon name="chat" /></span><div><span className="stat-label">Số buổi</span><strong>{stats.sessions}</strong></div></div>
         <div className="stat card"><span className="stat-icon green"><Icon name="target" /></span><div><span className="stat-label">Điểm trung bình</span><strong>{stats.avg.toFixed(1)}</strong></div></div>

@@ -13,7 +13,7 @@ const server = (port, outDir, env) => ({
   reuseExistingServer: false,
   timeout: 60_000,
   // Ghi đè .env của máy đang chạy để kiểm thử không bao giờ gọi AI thật.
-  env: { AI_API_KEY: '', AI_PROVIDER: '', AI_ENABLED: 'false', AI_ACCESS_CODE: '', ...env }
+  env: { AI_API_KEY: '', AI_PROVIDER: '', AI_ENABLED: 'false', AI_ACCESS_CODE: '', CLOUDFLARE_ACCOUNT_ID: '', CLOUDFLARE_API_TOKEN: '', SPEECH_PROVIDER: '', SPEECH_ENABLED: '', ...env }
 })
 
 export default defineConfig({
@@ -33,12 +33,12 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], channel }, testIgnore: /(mobile|ai|simulated)\.spec\.js/ },
     { name: 'ai', use: { ...devices['Desktop Chrome'], channel, baseURL: `http://localhost:${AI_PORT}/` }, testMatch: /ai\.spec\.js/ },
-    { name: 'simulated', use: { ...devices['Desktop Chrome'], channel, baseURL: `http://localhost:${SIM_PORT}/` }, testMatch: /simulated\.spec\.js/ },
+    { name: 'simulated', use: { ...devices['Desktop Chrome'], channel, baseURL: `http://localhost:${SIM_PORT}/`, launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } }, testMatch: /simulated\.spec\.js/ },
     { name: 'mobile', use: { ...devices['Pixel 7'], channel }, testMatch: /mobile\.spec\.js/ }
   ],
   webServer: [
     server(PORT, 'dist'),
     server(AI_PORT, 'dist-ai', { AI_ENABLED: 'true' }),
-    server(SIM_PORT, 'dist-sim', { AI_PROVIDER: 'simulated' })
+    server(SIM_PORT, 'dist-sim', { AI_PROVIDER: 'simulated', SPEECH_PROVIDER: 'simulated' })
   ]
 })

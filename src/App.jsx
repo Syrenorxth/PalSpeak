@@ -8,6 +8,7 @@ import AuthPage from './pages/AuthPage.jsx'
 import OnboardingPage from './pages/OnboardingPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import PracticePage from './pages/PracticePage.jsx'
+import SpeakingPage from './pages/SpeakingPage.jsx'
 import CvInterviewPage from './pages/CvInterviewPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
 import SessionPage from './pages/SessionPage.jsx'
@@ -61,7 +62,8 @@ function Routes() {
     case 'dashboard': return user.role === 'school' ? <Redirect to="/school" /> : <DashboardPage />
     case 'practice': return <PracticePage key={search} query={query} />
     case 'cv-interview': return <CvInterviewPage key={search} from={query.from} resume={query.resume} />
-    case 'history': return second ? <SessionPage id={second} /> : <HistoryPage />
+    case 'speaking': return <SpeakingPage key={`${second}?${search}`} id={second} query={query} />
+    case 'history': return second ? <SessionPage id={second} /> : <HistoryPage tab={query.tab} />
     case 'library': return <LibraryPage tab={query.tab} />
     case 'achievements': return <AchievementsPage />
     case 'profile': return <ProfilePage />

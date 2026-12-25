@@ -82,7 +82,7 @@ export default function OnboardingPage() {
               </label>
             </div>
             {!user.remote && <label className="field">
-              <span>Mã lớp do nhà trường cấp <small>(không bắt buộc)</small></span>
+              <span>Mã lớp do nhà trường cấp <small>(không bắt buộc, chỉ minh họa ở bản này)</small></span>
               <input value={form.classCode} onChange={(e) => set('classCode', e.target.value.toUpperCase())} placeholder="Ví dụ: KTPM-K18" />
             </label>}
           </div>

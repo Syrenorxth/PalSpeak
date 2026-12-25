@@ -17,7 +17,19 @@ Khi đã bật tài khoản, người đăng nhập dùng AI theo hạn mức ri
 **Chạy thử trên máy, không cần Google:** đặt trong `.env` hai dòng `AUTH_PROVIDER=simulated` và `LOCAL_DB=.wrangler/palspeak.sqlite` (tạo sẵn thư mục `.wrangler`), cần Node 22.13 trở lên.
 Kiểu đăng nhập này bị khóa trên máy chủ thật.
 
-## 2. Sao lưu và khôi phục
+## 2. Duyệt nhà trường
+
+Không ai tự đăng ký được tài khoản nhà trường. Khi đã xác minh người phụ trách (ví dụ gọi lại số điện thoại công khai của trường):
+
+1. `node scripts/school.js add "Đại học ABC" phutrach@abc.edu.vn > duyet.sql`, mở file xem lại.
+2. `npx wrangler d1 execute palspeak --remote --file=duyet.sql`.
+3. Người đó đăng nhập bằng đúng tài khoản Google có email trên. Thu hồi: `node scripts/school.js remove <email>`, có hiệu lực ngay.
+
+Nhà trường tạo lớp, gửi mã cho sinh viên (mã hết hạn sau 60 ngày, đổi được bất cứ lúc nào). Sinh viên nhập mã trong **Hồ sơ & cài đặt** và phải bấm đồng ý.
+Số liệu chỉ tính từ lúc vào lớp. Chỉ số chung và khảo sát bị ẩn khi có dưới 5 sinh viên.
+Lưu ý: bảng sinh viên hiện tên và điểm từng người (đã nói rõ khi xin đồng ý), nên lớp rất nhỏ vẫn nhận ra được từng em.
+
+## 3. Sao lưu và khôi phục
 
 | Việc | Lệnh |
 |---|---|
@@ -29,7 +41,7 @@ File sao lưu chứa câu trả lời của sinh viên: không đưa lên GitHub
 Đã diễn tập ngày 25/12/2026 trên D1 cục bộ: xuất, khôi phục sang cơ sở dữ liệu trống, so sánh trùng khớp. **Chưa diễn tập trên Cloudflare thật.**
 Khôi phục bản cũ có thể làm sống lại tài khoản đã xóa; sau khi khôi phục phải xóa lại những tài khoản đó.
 
-## 3. Phát hành và quay lui
+## 4. Phát hành và quay lui
 
 1. Triển khai bản xem trước → thử đăng nhập, luyện một buổi, xem lại lịch sử.
 2. Sao lưu, chạy `d1 migrations apply ... --remote`, rồi mới triển khai bản chính. Migration chỉ được **thêm** bảng hoặc cột để bản cũ vẫn chạy được.

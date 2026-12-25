@@ -16,6 +16,10 @@ import * as consents from '../functions/api/me/consents.js'
 import * as exportMe from '../functions/api/me/export.js'
 import * as sessions from '../functions/api/sessions/index.js'
 import * as session from '../functions/api/sessions/[id].js'
+import * as school from '../functions/api/school/index.js'
+import * as membership from '../functions/api/school/membership.js'
+import * as classes from '../functions/api/school/classes/index.js'
+import * as classOne from '../functions/api/school/classes/[id].js'
 
 // Các API tốn tiền dịch vụ ngoài, đều phải qua lớp bảo vệ _lib/guard.js.
 export const AI_ROUTES = {
@@ -37,7 +41,11 @@ export const ACCOUNT_ROUTES = {
   '/api/me/consents': consents,
   '/api/me/export': exportMe,
   '/api/sessions': sessions,
-  '/api/sessions/[id]': session
+  '/api/sessions/[id]': session,
+  '/api/school': school,
+  '/api/school/membership': membership,
+  '/api/school/classes': classes,
+  '/api/school/classes/[id]': classOne
 }
 const ROUTES = { ...AI_ROUTES, ...ACCOUNT_ROUTES }
 

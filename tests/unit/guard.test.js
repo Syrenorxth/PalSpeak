@@ -119,6 +119,6 @@ it('lần tự gọi lại cũng tính vào hạn mức ngày', async () => {
 it('không có đường nào để dùng máy chủ như một AI đa năng', async () => {
   // So với file thật trên đĩa: thêm API mới mà quên kiểm thử lớp bảo vệ thì bài này báo lỗi.
   const files = readdirSync('functions/api', { recursive: true }).map((f) => String(f).replaceAll('\\', '/')).filter((f) => f.endsWith('.js'))
-  expect(files.map((f) => `/api/${f.slice(0, -3)}`).sort()).toEqual([...Object.keys(routes), ...Object.keys(ACCOUNT_ROUTES).map((p) => (['/api/me', '/api/sessions'].includes(p) ? `${p}/index` : p))].sort())
+  expect(files.map((f) => `/api/${f.slice(0, -3)}`).sort()).toEqual([...Object.keys(routes), ...Object.keys(ACCOUNT_ROUTES).map((p) => (['/api/me', '/api/sessions', '/api/school', '/api/school/classes'].includes(p) ? `${p}/index` : p))].sort())
   await expect(import(/* @vite-ignore */ '../../functions/api/chat.js')).rejects.toThrow()
 })

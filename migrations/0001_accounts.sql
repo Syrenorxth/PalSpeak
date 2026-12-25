@@ -52,7 +52,8 @@ CREATE INDEX classes_school ON classes(school_id);
 CREATE TABLE class_members (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   class_id TEXT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
-  joined_at INTEGER NOT NULL
+  joined_at INTEGER NOT NULL,
+  started_before INTEGER NOT NULL DEFAULT 0 -- số buổi đã bắt đầu trước khi vào lớp, không tính vào báo cáo
 );
 CREATE INDEX class_members_class ON class_members(class_id);
 

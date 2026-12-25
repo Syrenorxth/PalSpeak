@@ -19,7 +19,7 @@ export default function AuthPage({ mode, next, failed }) {
   const isLogin = ACCOUNTS || mode === 'login'
   const { login, register, loginDemo, toast } = useApp()
   // Đăng nhập xong, App tự chuyển về trang "next" hoặc trang chính của tài khoản.
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'student', agree: false })
+  const [form, setForm] = useState({ name: '', email: '', password: '', agree: false })
   const [showPass, setShowPass] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -95,16 +95,8 @@ export default function AuthPage({ mode, next, failed }) {
           {(!ACCOUNTS || hasOld) && <form onSubmit={submit} className="form" noValidate>
             {!isLogin && (
               <>
-                <div className="segmented" role="radiogroup" aria-label="Bạn là">
-                  <button type="button" role="radio" aria-checked={form.role === 'student'} className={form.role === 'student' ? 'on' : ''} onClick={() => setForm((f) => ({ ...f, role: 'student' }))}>
-                    <Icon name="user" size={16} /> Sinh viên
-                  </button>
-                  <button type="button" role="radio" aria-checked={form.role === 'school'} className={form.role === 'school' ? 'on' : ''} onClick={() => setForm((f) => ({ ...f, role: 'school' }))}>
-                    <Icon name="school" size={16} /> Nhà trường
-                  </button>
-                </div>
                 <label className="field">
-                  <span>{form.role === 'school' ? 'Họ tên người phụ trách' : 'Họ và tên'}</span>
+                  <span>Họ và tên</span>
                   <input value={form.name} onChange={set('name')} placeholder="Nguyễn Văn A" autoComplete="name" required />
                 </label>
               </>
@@ -135,6 +127,7 @@ export default function AuthPage({ mode, next, failed }) {
             </button>
           </form>}
 
+          <p className="fine">Tài khoản nhà trường do nhóm PalSpeak duyệt, không tự đăng ký. Bạn có thể xem thử bằng tài khoản nhà trường demo.</p>
           <div className="divider"><span>hoặc dùng thử ngay</span></div>
           <div className="demo-buttons">
             <button className="btn btn-ghost" onClick={() => demo('student')} disabled={busy}><Icon name="user" size={16} /> Tài khoản sinh viên demo</button>

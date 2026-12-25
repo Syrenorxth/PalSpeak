@@ -9,6 +9,15 @@ function pretend(code) {
   return { sub: `simulated:${name}`, email: `${name}@simulated.local`, name: `${name} (thử nghiệm)` }
 }
 
+// Trên máy lập trình viên, tên bắt đầu bằng "truong" là nhà trường đã được duyệt.
+async function pretendSchool(db, { email, name }) {
+  const id = `simulated:${email}`
+  await db.batch([
+    db.prepare('INSERT OR IGNORE INTO schools (id, name, created_at) VALUES (?1, ?2, ?3)').bind(id, name, Date.now()),
+    db.prepare('INSERT OR IGNORE INTO school_staff (email, school_id, created_at) VALUES (?1, ?2, ?3)').bind(email, id, Date.now())
+  ])
+}
+
 export const onRequestGet = account(async ({ env, db, request }) => {
   const query = new URL(request.url).searchParams
   const [state, nonce, page] = readCookie(request, env, 'ps_oauth').split('.')
@@ -21,6 +30,7 @@ export const onRequestGet = account(async ({ env, db, request }) => {
     if (!state || query.get('state') !== state) throw new ApiError(400, 'state', 'Phiên đăng nhập đã hết hạn.')
     if (!query.get('code')) return back('/#/login') // người dùng bấm hủy ở trang Google
     const who = simulatedLogin(env) ? pretend(query.get('code')) : await googleIdentity(env, request, query.get('code'), nonce)
+    if (simulatedLogin(env) && who.email.startsWith('truong')) await pretendSchool(db, who)
     // sub không bao giờ đổi, còn email có thể đổi: nhận ra người dùng bằng sub và cập nhật email.
     const id = await db.prepare(
       `INSERT INTO users (id, google_sub, email, name, created_at) VALUES (?1, ?2, ?3, ?4, ?5)

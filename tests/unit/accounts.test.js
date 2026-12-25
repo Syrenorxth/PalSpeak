@@ -256,7 +256,7 @@ describe('tải về và xóa dữ liệu', () => {
     const turns = record.turns.flatMap((t, i, all) => (all[i - 1]?.q === t.q ? [t] : [{ who: 'interviewer', q: t.q, text: '?' }, t]))
     await who.api('POST', '/api/interview/evaluate', { setup: record.setup, turns })
     server.sqlite.exec("INSERT INTO schools VALUES ('s', 'FPT', 1); INSERT INTO classes VALUES ('c', 's', 'K18', 30, 'CODE', 9e15, 1)")
-    server.sqlite.prepare("INSERT INTO class_members SELECT id, 'c', 1 FROM users WHERE email = ?").run('an@simulated.local')
+    server.sqlite.prepare("INSERT INTO class_members (user_id, class_id, joined_at) SELECT id, 'c', 1 FROM users WHERE email = ?").run('an@simulated.local')
 
     const { body } = await who.api('GET', '/api/me/export')
     expect(body.sessions[0].detail.result.answers[0].answer).toContain('backend')

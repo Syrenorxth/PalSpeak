@@ -3,6 +3,7 @@ import { AppShell } from '../components/Layout.jsx'
 import { Avatar } from '../components/Brand.jsx'
 import { Confirm } from '../components/Feedback.jsx'
 import Icon from '../components/Icons.jsx'
+import ClassMembership from '../components/ClassMembership.jsx'
 import AccessCode from '../components/AccessCode.jsx'
 import { AI_ENABLED } from '../lib/aiClient.js'
 import { removeDraft } from '../services/drafts.js'
@@ -85,7 +86,7 @@ export default function ProfilePage() {
               <label className="field"><span>Họ và tên</span><input value={form.name} onChange={set('name')} /></label>
               <label className="field"><span>Email</span><input type="email" value={form.email} onChange={set('email')} readOnly={user.remote} /></label>
             </div>
-            <label className="field"><span>Trường</span><input value={form.school} onChange={set('school')} /></label>
+            <label className="field"><span>Trường</span><input value={form.school} onChange={set('school')} readOnly={isSchool && user.remote} /></label>
             {isSchool ? (
               <label className="field"><span>Chức vụ</span><input value={form.title} onChange={set('title')} /></label>
             ) : (
@@ -107,7 +108,7 @@ export default function ProfilePage() {
                 </div>
                 <div className="field-grid">
                   <label className="field"><span>Mục tiêu</span><input value={form.target} onChange={set('target')} /></label>
-                  {!user.remote && <label className="field"><span>Mã lớp</span><input value={form.classCode} onChange={(e) => setForm((f) => ({ ...f, classCode: e.target.value.toUpperCase() }))} /></label>}
+                  {!user.remote && <label className="field"><span>Mã lớp <small>(minh họa)</small></span><input value={form.classCode} onChange={(e) => setForm((f) => ({ ...f, classCode: e.target.value.toUpperCase() }))} /></label>}
                 </div>
               </>
             )}
@@ -144,6 +145,8 @@ export default function ProfilePage() {
               <button className="btn btn-primary small" disabled={busy} onClick={() => save({ prefs }, 'Đã lưu tùy chọn luyện tập.')}>Lưu tùy chọn</button>
             </section>
           )}
+
+          {!isSchool && user.remote && <ClassMembership />}
 
           {!isSchool && AI_ENABLED && !user.remote && (
             <section className="card">

@@ -7,6 +7,7 @@ const SCHOOL = ['school', 'school/students', 'school/classes', 'school/pilot']
 
 async function scan(page, path) {
   await expect(page.locator('h1').first()).toBeVisible()
+  await expect(page.locator('.crash'), `${path} bị lỗi`).toHaveCount(0) // không quét nhầm trang báo lỗi
   await page.waitForTimeout(350) // hiệu ứng xuất hiện làm chữ mờ tạm thời
   const { violations } = await new AxeBuilder({ page }).options({ preload: false }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   return violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => `${path}: ${v.id} ${v.nodes.slice(0, 12).map((n) => `${n.target.join(' ')} ${n.any[0]?.message || ''}`).join(' | ')}`)
@@ -128,6 +129,7 @@ test('không tràn ngang ở bề ngang 320 px', async ({ page }) => {
   const wide = []
   const check = async (path) => {
     await expect(page.locator('h1').first()).toBeAttached()
+    await expect(page.locator('.crash'), `${path} bị lỗi`).toHaveCount(0)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     if (over > 0) wide.push(`${path}: ${over}px`)
   }

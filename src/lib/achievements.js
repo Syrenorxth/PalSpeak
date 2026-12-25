@@ -1,12 +1,12 @@
 // Huy hiệu: thưởng cho những thói quen luyện tập tốt, xét lại sau mỗi buổi.
 import { COMPANIES, TOPICS } from '../data/content.js'
-import { doneKey, groupKey, streakOf } from './progress.js'
+import { doneKey, trendKey, streakOf } from './progress.js'
 
-// Có bài nào (chủ đề hoặc vị trí theo CV & JD) mà lần gần nhất cao hơn lần đầu ít nhất 1 điểm không.
+// Có bài nào (cùng chủ đề hoặc vị trí theo CV & JD, cùng cách chấm) mà lần gần nhất cao hơn lần đầu ít nhất 1 điểm không.
 function improved(p) {
   const groups = {}
   for (const h of [...p.history].reverse()) {
-    const k = groupKey(h)
+    const k = trendKey(h)
     ;(groups[k] ||= []).push(h.avg)
   }
   return Object.values(groups).some((g) => g.length >= 2 && g[g.length - 1] - g[0] >= 1)

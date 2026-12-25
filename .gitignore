@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-ai
+dist-sim
 
 # Biến môi trường và khóa bí mật (chỉ .env.example được đưa lên GitHub)
 .env
@@ -14,3 +15,6 @@ dist-ai
 test-results
 playwright-report
 coverage
+
+# Phiếu chấm trống, tạo lại bằng "npm run scoring -- --sheet"
+scoring/phieu-cham.csv

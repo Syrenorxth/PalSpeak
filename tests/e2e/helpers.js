@@ -35,9 +35,11 @@ export async function answerAll(page) {
   for (let i = 0; i < 20; i++) {
     await expect(box.or(result)).toBeVisible({ timeout: 10_000 })
     if (await result.isVisible()) return
+    const said = page.locator('.msg.candidate')
+    const before = await said.count()
     await box.fill(ANSWER)
     await page.getByRole('button', { name: 'Gửi câu trả lời' }).click()
-    await expect(box).toHaveCount(0)
+    await expect(said.nth(before).or(result)).toBeVisible() // câu trả lời đã được ghi nhận
   }
   throw new Error('Buổi phỏng vấn không kết thúc sau 20 lượt.')
 }

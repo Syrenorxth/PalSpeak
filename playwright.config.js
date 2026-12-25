@@ -4,15 +4,16 @@ import { defineConfig, devices } from '@playwright/test'
 // PW_CHANNEL=chrome dùng Chrome có sẵn trên máy thay vì tải Chromium của Playwright.
 const PORT = 4179
 const AI_PORT = 4180 // bản build bật chế độ AI, mọi câu trả lời của AI được giả lập trong ai.spec.js
+const SIM_PORT = 4181 // chế độ AI với nhà cung cấp mô phỏng, chạy qua đúng các hàm trong functions/api
 const channel = process.env.PW_CHANNEL || undefined
 
-const server = (port, outDir, ai) => ({
+const server = (port, outDir, env) => ({
   command: `npx vite build --outDir ${outDir} && npx vite preview --outDir ${outDir} --port ${port} --strictPort`,
   port,
   reuseExistingServer: false,
   timeout: 60_000,
   // Ghi đè .env của máy đang chạy để kiểm thử không bao giờ gọi AI thật.
-  env: { AI_API_KEY: '', AI_ENABLED: ai }
+  env: { AI_API_KEY: '', AI_PROVIDER: '', AI_ENABLED: 'false', AI_ACCESS_CODE: '', ...env }
 })
 
 export default defineConfig({
@@ -30,12 +31,14 @@ export default defineConfig({
     trace: 'retain-on-failure'
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], channel }, testIgnore: /(mobile|ai)\.spec\.js/ },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], channel }, testIgnore: /(mobile|ai|simulated)\.spec\.js/ },
     { name: 'ai', use: { ...devices['Desktop Chrome'], channel, baseURL: `http://localhost:${AI_PORT}/` }, testMatch: /ai\.spec\.js/ },
+    { name: 'simulated', use: { ...devices['Desktop Chrome'], channel, baseURL: `http://localhost:${SIM_PORT}/` }, testMatch: /simulated\.spec\.js/ },
     { name: 'mobile', use: { ...devices['Pixel 7'], channel }, testMatch: /mobile\.spec\.js/ }
   ],
   webServer: [
-    server(PORT, 'dist', 'false'),
-    server(AI_PORT, 'dist-ai', 'true')
+    server(PORT, 'dist'),
+    server(AI_PORT, 'dist-ai', { AI_ENABLED: 'true' }),
+    server(SIM_PORT, 'dist-sim', { AI_PROVIDER: 'simulated' })
   ]
 })

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import JSZip from 'jszip'
 import { analyzeCvJd, readFileText } from '../../src/lib/cvJd.js'
+import { SIMULATED, connect } from './server.js'
 
 const cv = 'Nguyen Van A. Project: shop website built with React, 3 members, I did the frontend. Skills: React, SQL, English, Git.'
 const jd = 'Công ty ABC tuyển Fresher Frontend Developer. Mô tả: làm việc với React, TypeScript, CSS, Git.'
@@ -24,6 +25,24 @@ it('đọc file văn bản, từ chối file lạ hoặc quá ngắn', async () 
   expect(await readFileText(new File([cv], 'cv.txt'))).toBe(cv)
   await expect(readFileText(new File([cv], 'cv.exe'))).rejects.toThrow('Chỉ hỗ trợ')
   await expect(readFileText(new File(['ngắn'], 'cv.txt'))).rejects.toThrow('quá ngắn')
+})
+
+it('quét bằng AI đi qua máy chủ: chỉ gửi CV và JD, AI trả lời hỏng thì gọi lại một lần', async () => {
+  const q = { kind: 'tech', vi: 'Câu?', en: 'Q?', stage: 'A', kw: ['React'], outline: 'x', model_vi: 'a', model_en: 'b' }
+  const { api, provider } = await connect({ provider: ['hỏng', { role: 'Dev', company: 'ABC', career: 'it', level: 'Fresher', match: 80, questions: Array(6).fill(q) }] })
+  const { analysis, warning } = await analyzeCvJd({ cv, jd, useAi: true })
+  expect(warning).toBe('')
+  expect(analysis).toMatchObject({ mode: 'ai', match: 80, role: 'Dev' })
+  expect(analysis.plan).toHaveLength(6)
+  expect(Object.keys(JSON.parse(api.mock.lastCall[1].body))).toEqual(['cv', 'jd'])
+  expect(provider).toHaveBeenCalledTimes(2)
+})
+
+it('quét bằng AI mô phỏng được ghi nhãn riêng', async () => {
+  await connect({ env: SIMULATED })
+  const { analysis } = await analyzeCvJd({ cv, jd, useAi: true })
+  expect(analysis).toMatchObject({ mode: 'simulated', role: 'Fresher Frontend Developer' })
+  expect(analysis.plan).toHaveLength(6)
 })
 
 describe('so khớp CV và JD', () => {
@@ -50,7 +69,7 @@ describe('so khớp CV và JD', () => {
   it('AI trả về sai kiểu dữ liệu vẫn an toàn cho giao diện', async () => {
     const q = { vi: 'Câu?', en: 'Q?', stage: {}, kw: 'x', outline: 1, model_vi: [] }
     const data = { role: { a: 1 }, company: 5, match: 'cao', strengths: 'một ý', gaps: null, questions: [q, q, q, null, { vi: 1 }] }
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ choices: [{ message: { content: JSON.stringify(data) } }] })))
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ analysis: data, simulated: false })))
     const { analysis } = await analyzeCvJd({ cv, jd, useAi: true })
     expect(analysis).toMatchObject({ mode: 'ai', match: null, company: '5', strengths: ['một ý'], gaps: [] })
     expect(typeof analysis.role).toBe('string')

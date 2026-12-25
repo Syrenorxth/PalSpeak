@@ -1,16 +1,22 @@
 // Chế độ AI với nhà cung cấp giả lập: mọi kiểu hỏng của AI không được làm mất câu trả lời.
 import { test, expect, loginDemo, title } from './helpers.js'
 
-const ok = (content) => ({ json: { choices: [{ message: { content } }] } })
+// Trả lời của máy chủ PalSpeak (functions/api). Phần máy chủ được kiểm tra riêng ở tests/unit và simulated.spec.js.
+const ok = (json) => ({ json: { simulated: false, ...json } })
+const say = (index, kind, text) => ok({ index, done: kind === 'closing', messages: [{ role: 'interviewer', kind, text, ask: kind !== 'closing' }] })
+const Q1 = say(0, 'question', 'Q1?')
+const Q2 = say(1, 'question', 'Q2?')
+const REVERSE = say(3, 'reverse', 'Any questions?')
+const BYE = say(3, 'closing', 'Bye')
 const fail = (status, code, error = 'Dịch vụ AI đang gặp sự cố.') => ({ status, json: { error, code } })
-const row = { question: 'Q1', answer: 'My first answer.', relevance: 7, clarity: 7, structure: 7, strengths: ['Tốt'], improvements: [], sentences: [], better: '', model_answer: '' }
-const SCORE = ok(JSON.stringify({ answers: [row], summary: 'Nhận xét từ AI' }))
+const row = { n: 1, relevance: 7, clarity: 7, structure: 7, strengths: ['Tốt'], improvements: [], sentences: [], better: '', model_answer: '' }
+const SCORE = ok({ results: [row], summary: 'Nhận xét từ AI' })
 
 // replies: lần lượt cho từng lượt gọi; phần tử là hàm thì được chờ (để giả lập AI chậm).
 async function mockAi(page, replies) {
   const calls = []
-  await page.route('**/api/chat', async (route) => {
-    calls.push({ body: route.request().postDataJSON(), headers: route.request().headers() })
+  await page.route('**/api/**', async (route) => {
+    calls.push({ path: new URL(route.request().url()).pathname, body: route.request().postDataJSON(), headers: route.request().headers() })
     const next = replies.shift() ?? fail(500, 'provider')
     await route.fulfill(typeof next === 'function' ? await next() : next).catch(() => {}) // trang có thể đã hủy yêu cầu
   })
@@ -34,9 +40,9 @@ const historyRows = async (page) => {
 }
 
 test('chấm điểm sai định dạng: báo lỗi, thử lại được, không trắng trang', async ({ page }) => {
-  await mockAi(page, [ok('Q1?'), ok('[HỎI LẠI] Any questions?'), ok('Bye [KẾT THÚC]'),
-    ok('xin lỗi'), ok('{"answers":"oops"}'), ok(JSON.stringify({ answers: [{ ...row, relevance: null }] })),
-    ok(JSON.stringify({ answers: [{ ...row, strengths: 'một ý', improvements: { a: 1 }, sentences: [{ text: 9 }] }], summary: {} }))])
+  await mockAi(page, [Q1, REVERSE, BYE,
+    { body: 'xin lỗi' }, ok({ results: 'oops' }), ok({ results: [{ ...row, relevance: null }] }),
+    ok({ results: [{ ...row, strengths: 'một ý', improvements: { a: 1 }, sentences: [{ text: 9 }] }], summary: {} })])
   await start(page)
   await answer(page, 'My first answer.')
   await answer(page, 'What is the team size?')
@@ -46,22 +52,24 @@ test('chấm điểm sai định dạng: báo lỗi, thử lại được, khôn
   }
   await expect(page.locator('.result-hero')).toBeVisible()
   await expect(page.locator('.pros')).toContainText('một ý')
+  await expect(page.locator('.result-score')).toContainText('do AI chấm')
+  await expect(page.locator('.estimate-note')).toHaveCount(0)
   await expect(await historyRows(page)).toHaveCount(5)
 })
 
 test('gửi câu trả lời lỗi rồi thử lại không nhân đôi', async ({ page }) => {
-  const calls = await mockAi(page, [ok('Q1?'), fail(502, 'provider'), ok('Q2?')])
+  const calls = await mockAi(page, [Q1, fail(502, 'provider'), Q2])
   await start(page)
   await answer(page, 'My first answer.')
   await expect(box(page)).toContainText('vẫn được giữ nguyên')
   await box(page).getByRole('button', { name: 'Thử lại' }).click()
   await expect(page.locator('.caption-text')).toHaveText('Q2?')
   await expect(page.locator('.msg.candidate')).toHaveCount(1)
-  expect(calls[2].body.messages.filter((m) => m.content === 'My first answer.')).toHaveLength(1)
+  expect(calls[2].body.turns.filter((t) => t.text === 'My first answer.')).toHaveLength(1)
 })
 
 test('chuyển sang demo giữa buổi giữ câu đã trả lời đến trang kết quả', async ({ page }) => {
-  await mockAi(page, [ok('Q1?'), ok('[CÂU 2] Q2?')])
+  await mockAi(page, [Q1, Q2])
   await start(page)
   await answer(page, 'My first answer.')
   await answer(page, 'My second answer.')
@@ -81,7 +89,7 @@ test('chuyển sang demo giữa buổi giữ câu đã trả lời đến trang 
 test('kết thúc khi đang chấm: kết quả đến muộn bị bỏ qua', async ({ page }) => {
   let release
   const slow = new Promise((r) => { release = r })
-  await mockAi(page, [ok('Q1?'), ok('[HỎI LẠI] Any questions?'), ok('Bye [KẾT THÚC]'), async () => { await slow; return SCORE }])
+  await mockAi(page, [Q1, REVERSE, BYE, async () => { await slow; return SCORE }])
   await start(page)
   await answer(page, 'My first answer.')
   await answer(page, 'No.')
@@ -97,7 +105,7 @@ test('kết thúc khi đang chấm: kết quả đến muộn bị bỏ qua', as
 })
 
 test('tải lại trang lúc đang chấm rồi tiếp tục vẫn có kết quả', async ({ page }) => {
-  await mockAi(page, [ok('Q1?'), ok('[HỎI LẠI] Any questions?'), ok('Bye [KẾT THÚC]'), fail(504, 'timeout'), SCORE])
+  await mockAi(page, [Q1, REVERSE, BYE, fail(504, 'timeout'), SCORE])
   await start(page)
   await answer(page, 'My first answer.')
   await answer(page, 'No.')
@@ -108,7 +116,7 @@ test('tải lại trang lúc đang chấm rồi tiếp tục vẫn có kết qu�
 })
 
 test('hỏi mã truy cập khi máy chủ yêu cầu', async ({ page }) => {
-  const calls = await mockAi(page, [fail(401, 'access', 'Cần mã truy cập AI.'), ok('Q1?')])
+  const calls = await mockAi(page, [fail(401, 'access', 'Cần mã truy cập AI.'), Q1])
   await start(page)
   await box(page).getByLabel('Mã truy cập AI').fill('mã lớp')
   await box(page).getByRole('button', { name: 'Lưu mã và thử lại' }).click()
@@ -123,7 +131,7 @@ test('trang CV & JD nói rõ dữ liệu được gửi đi đâu', async ({ pag
 })
 
 test('buổi mới lỗi ngay từ đầu không xóa buổi cũ đang lưu dở', async ({ page }) => {
-  await mockAi(page, [ok('Q1?'), ok('[CÂU 2] Q2?'), fail(502, 'provider')])
+  await mockAi(page, [Q1, Q2, fail(502, 'provider')])
   await start(page)
   await answer(page, 'My first answer.')
   await expect(page.locator('.caption-text')).toHaveText('Q2?')
@@ -135,4 +143,27 @@ test('buổi mới lỗi ngay từ đầu không xóa buổi cũ đang lưu dở
   await expect(title(page)).toHaveText('Thiết lập buổi phỏng vấn')
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click()
   await expect(page.locator('.msg.candidate')).toHaveText(/My first answer/)
+})
+
+test('trình tự và gợi ý chạy theo câu máy chủ báo; trình duyệt không gửi lời nhắc', async ({ page }) => {
+  const calls = await mockAi(page, [Q1, say(0, 'followup', 'More?'), Q2, say(2, 'question', 'Q3?'), REVERSE])
+  await start(page)
+  const current = page.locator('.agenda li.current')
+  await expect(current).toHaveText(/Giới thiệu bản thân/)
+  await expect(page.locator('.tips')).toContainText('Bối cảnh')
+  await answer(page, 'My first answer.')
+  await expect(page.locator('.caption-text')).toHaveText('More?')
+  await expect(current).toHaveText(/Giới thiệu bản thân/)
+  await answer(page, 'More detail.')
+  await expect(page.locator('.caption-text')).toHaveText('Q2?')
+  await expect(current).toHaveText(/Kinh nghiệm/)
+  await expect(page.locator('.agenda li.done')).toHaveCount(1)
+  await answer(page, 'x')
+  await answer(page, 'y')
+  await expect(current).toHaveText(/Bạn hỏi lại nhà tuyển dụng/)
+  await expect(page.locator('.tips')).toContainText('Hỏi về công việc')
+  for (const c of calls) {
+    expect(c.path).toBe('/api/interview/reply')
+    expect(Object.keys(c.body)).toEqual(['setup', 'turns'])
+  }
 })

@@ -1,7 +1,8 @@
 // Dữ liệu mẫu cho tài khoản sinh viên demo: vài buổi phỏng vấn đã làm trong tuần qua,
 // được chấm thật bằng bộ chấm của chế độ demo, để trang tổng quan có số liệu khi trình bày.
 import { TOPICS, COMPANIES, defaultPersonaOf, modelAnswerFor } from '../data/content.js'
-import { createMockSession, mockEvaluate, splitSentences } from '../lib/mockEngine.js'
+import { createMockSession, mockEvaluate } from '../lib/mockEngine.js'
+import { splitSentences } from '../lib/text.js'
 import { resetProgress, completeLesson, recordSession, pointsFor } from '../lib/progress.js'
 import { awardBadges } from '../lib/achievements.js'
 import { newId } from './storage.js'

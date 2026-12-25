@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { COMPANIES, PERSONAS, TOPICS } from '../data/content.js'
 import { createEngine } from '../lib/interviewEngine.js'
+import { AI_MODE, MODES, modeOf } from '../lib/modes.js'
+import { countWords } from '../lib/text.js'
 import { speak, stopSpeaking, useDictation, TTS_SUPPORTED } from '../lib/speech.js'
 import { Avatar } from '../components/Brand.jsx'
 import AccessCode from '../components/AccessCode.jsx'
@@ -8,8 +10,6 @@ import { Modal } from '../components/Feedback.jsx'
 import Icon, { MicIcon, SpeakerIcon } from '../components/Icons.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { removeDraft, saveDraft } from '../services/drafts.js'
-
-const countWords = (t) => (t.trim() ? t.trim().split(/\s+/).length : 0)
 
 const KIND_LABEL = { followup: 'Câu hỏi đào sâu', situation: 'Tình huống thay đổi', reverse: 'Câu hỏi cuối buổi · không tính điểm' }
 
@@ -237,9 +237,10 @@ export default function InterviewScreen({ setup, draft = null, onFinish, onExit 
     onExit()
   }
 
+  const label = engineRef.current ? modeOf(engineRef.current.label()) : mode === 'ai' ? AI_MODE : MODES.demo
   const pct = timeLeft !== null ? (timeLeft / persona.timeLimit) * 100 : 100
   const canAnswer = phase === 'answering'
-  const idx = engineRef.current?.index() ?? null
+  const idx = messages.length ? engineRef.current?.index() ?? null : null
   let currentIdx = -1
   messages.forEach((m, i) => { if (m.role === 'interviewer' && m.ask) currentIdx = i })
   const current = messages[currentIdx]
@@ -267,7 +268,7 @@ export default function InterviewScreen({ setup, draft = null, onFinish, onExit 
         </div>
         <div className="room-top-right">
           <span className="chip-static"><Icon name="globe" size={14} /> {setup.language === 'vi' ? 'Tiếng Việt' : 'English'}</span>
-          <span className="chip-static"><Icon name={mode === 'ai' ? 'sparkles' : 'zap'} size={14} /> {mode === 'ai' ? 'AI thật' : 'Demo'}</span>
+          <span className="chip-static"><Icon name={label.icon} size={14} /> {label.name}</span>
           <button className="btn btn-end small" onClick={() => (hasWork ? setConfirmExit(true) : leave(false))}><Icon name="phoneOff" size={16} /> Kết thúc</button>
         </div>
       </div>

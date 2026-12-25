@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { analyzeSentences, buildPlan, createMockSession, mockEvaluate, mockReply, mockStart, splitSentences } from '../../src/lib/mockEngine.js'
+import { buildPlan, createMockSession, mockEvaluate, mockReply, mockStart } from '../../src/lib/mockEngine.js'
+import { analyzeSentences } from '../../src/lib/scoring.js'
+import { splitSentences } from '../../src/lib/text.js'
 
 const ctx = { companyId: 'pixelstart', careerId: 'it', topicId: 1, personaId: 'hr', language: 'en', position: 'Intern' }
 const GOOD = 'In my final year I was responsible for the backend of a shop project. My goal was a stable API. First I designed the database, then I built 12 endpoints. Finally, the result was a page load reduced by 40%.'

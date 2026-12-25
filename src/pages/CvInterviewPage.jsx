@@ -11,14 +11,13 @@ import FeedbackScreen from '../screens/FeedbackScreen.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { Link, navigate } from '../router.jsx'
 import { careerById, personasOf, POSITIONS } from '../data/content.js'
-import { AI_ENABLED } from '../lib/aiEngine.js'
+import { AI_ENABLED } from '../lib/aiClient.js'
 import { TTS_SUPPORTED } from '../lib/speech.js'
 import { analyzeCvJd, readFileText, ACCEPT, MAX_FILE_MB, MIN_CHARS } from '../lib/cvJd.js'
 import { DEFAULT_PREFS } from '../services/auth.js'
-import { newId } from '../services/storage.js'
-import { isCvDraft, loadDraft } from '../services/drafts.js'
-import { recordSession, pointsForResult, markStarted, saveSurvey, groupKey } from '../lib/progress.js'
-import { awardBadges } from '../lib/achievements.js'
+import { isCvDraft } from '../services/drafts.js'
+import { AI_MODE, MODES } from '../lib/modes.js'
+import { useInterviewSession } from '../lib/useInterviewSession.js'
 
 const TITLES = {
   input: ['Phỏng vấn theo CV & JD', 'Gửi CV và mô tả công việc, AI sẽ tạo buổi phỏng vấn riêng cho bạn'],
@@ -98,7 +97,7 @@ function MatchBar({ value }) {
 }
 
 export default function CvInterviewPage({ from, resume: wantsResume }) {
-  const { user, progress, setProgress, toast } = useApp()
+  const { user, progress, toast } = useApp()
   const prefs = { ...DEFAULT_PREFS, ...user.prefs }
   const setupOf = (a) => {
     const career = careerById(a.careerId)
@@ -113,28 +112,24 @@ export default function CvInterviewPage({ from, resume: wantsResume }) {
       mode: AI_ENABLED ? 'ai' : 'demo'
     }
   }
+  const session = useInterviewSession({ wantsResume: Boolean(wantsResume), accepts: isCvDraft })
   // Mở lại từ lịch sử (?from=<id>): dùng lại kết quả quét đã lưu, vào thẳng bước kiểm tra.
-  const [draft, setDraft] = useState(() => {
-    const d = wantsResume ? loadDraft(user.id) : null
-    return d && isCvDraft(d) ? d : null
-  })
-  const saved = draft?.setup.custom || progress.history.find((h) => h.id === from && h.custom)?.custom
-  const [screen, setScreen] = useState(draft ? 'interview' : saved ? 'review' : 'input')
+  const saved = session.draft?.setup.custom || progress.history.find((h) => h.id === from && h.custom)?.custom
+  const [screen, setScreen] = useState(session.draft ? 'interview' : saved ? 'review' : 'input')
   const [cv, setCv] = useState(saved?.cvText || '')
   const [jd, setJd] = useState(saved?.jdText || '')
   const [busy, setBusy] = useState(false)
   const [analysis, setAnalysis] = useState(saved || null)
   const [needsCode, setNeedsCode] = useState(false)
   const [showQuestions, setShowQuestions] = useState(false)
-  const [setup, setSetup] = useState(draft?.setup || (saved ? setupOf(saved) : null))
-  const [result, setResult] = useState(null)
-  const [sessionKey, setSessionKey] = useState(0)
+  const [savedSetup] = useState(() => (saved ? setupOf(saved) : null))
+  const setup = session.setup || savedSetup
 
   const go = (s) => {
     setScreen(s)
     window.scrollTo(0, 0)
   }
-  const update = (patch) => setSetup((s) => ({ ...s, ...patch }))
+  const update = (patch) => session.setSetup((s) => ({ ...(s || savedSetup), ...patch }))
   const ready = cv.trim().length >= MIN_CHARS && jd.trim().length >= MIN_CHARS
 
   const scan = async () => {
@@ -145,7 +140,7 @@ export default function CvInterviewPage({ from, resume: wantsResume }) {
       setNeedsCode(code === 'access')
       setAnalysis(a)
       setShowQuestions(false)
-      setSetup(setupOf(a))
+      session.setSetup(setupOf(a))
       go('review')
     } finally {
       setBusy(false)
@@ -153,56 +148,26 @@ export default function CvInterviewPage({ from, resume: wantsResume }) {
   }
 
   const resume = (d) => {
-    if (!isCvDraft(d)) return false
-    setDraft(d)
+    if (!session.resume(d)) return false
     setAnalysis(d.setup.custom)
-    setSetup(d.setup)
-    setSessionKey((k) => k + 1)
     go('interview')
   }
 
   const start = () => {
-    setDraft(null)
-    setProgress(markStarted)
-    setSessionKey((k) => k + 1)
+    session.setSetup(setup)
+    session.start()
     go('interview')
   }
 
   // Lưu vào lịch sử và cộng điểm rèn luyện giống buổi luyện theo lộ trình.
   const finish = (evaluation) => {
     const a = setup.custom
-    const earned = pointsForResult(evaluation, setup.timeChallenge)
-    const id = newId()
-    const cvInfo = { role: a.role, company: a.company, careerId: a.careerId, level: a.level, match: a.match }
-    const previous = progress.history.find((h) => groupKey(h) === groupKey({ kind: 'cv', cv: cvInfo }))
-    const recorded = recordSession(progress, {
-      id,
+    session.finish(evaluation, {
       kind: 'cv',
-      cv: cvInfo,
+      cv: { role: a.role, company: a.company, careerId: a.careerId, level: a.level, match: a.match },
       // Chỉ giữ kết quả quét và câu hỏi để phỏng vấn lại, không lưu nội dung CV/JD
       custom: { ...a, cvText: '', jdText: '' },
-      careerId: setup.careerId,
-      position: setup.position,
-      personaId: setup.personaId,
-      language: setup.language,
-      timeChallenge: setup.timeChallenge,
-      spoken: evaluation.answers.some((x) => x.spoken),
-      mode: evaluation.mode,
-      avg: evaluation.overall.avg,
-      earned,
-      result: evaluation
-    })
-    const { progress: after, newly } = awardBadges(recorded)
-    setProgress(after)
-    newly.forEach((b) => toast(`Huy hiệu mới: ${b.name}`, 'badge'))
-    setResult({
-      ...evaluation,
-      id,
-      earned,
-      pointsBefore: progress.points,
-      pointsAfter: after.points,
-      previousAvg: previous?.avg,
-      newBadges: newly
+      careerId: setup.careerId
     })
     go('feedback')
   }
@@ -264,7 +229,7 @@ export default function CvInterviewPage({ from, resume: wantsResume }) {
             <button className="link-back" onClick={() => go('input')}><Icon name="arrowLeft" size={16} /> Sửa CV hoặc JD</button>
 
             <div className="card setup-block">
-              <span className="kicker">{analysis.mode === 'ai' ? 'AI đã quét CV & JD' : 'Quét theo từ khóa (demo)'}</span>
+              <span className="kicker">{{ ai: 'AI đã quét CV & JD', simulated: 'AI mô phỏng, quét theo từ khóa' }[analysis.mode] || 'Quét theo từ khóa (demo)'}</span>
               <h3 className="cv-role">{analysis.role}</h3>
               <p className="muted">{[analysis.company, careerById(analysis.careerId).name, `${analysis.level} · ${POSITIONS[analysis.level]}`].filter(Boolean).join(' · ')}</p>
               {needsCode && <AccessCode buttonLabel="Lưu mã và quét lại bằng AI" onSaved={scan} busy={busy} />}
@@ -326,7 +291,7 @@ export default function CvInterviewPage({ from, resume: wantsResume }) {
                 <div>
                   <h4>Chế độ chấm</h4>
                   <div className="chips">
-                    <button disabled={!AI_ENABLED} className={`chip ${setup.mode === 'ai' ? 'on' : ''}`} onClick={() => update({ mode: 'ai' })}><Icon name="sparkles" size={14} /> AI thật</button>
+                    <button disabled={!AI_ENABLED} className={`chip ${setup.mode === 'ai' ? 'on' : ''}`} onClick={() => update({ mode: 'ai' })}><Icon name={AI_MODE.icon} size={14} /> {AI_MODE.name}</button>
                     <button className={`chip ${setup.mode === 'demo' ? 'on' : ''}`} onClick={() => update({ mode: 'demo' })}>Chế độ demo</button>
                   </div>
                 </div>
@@ -361,7 +326,7 @@ export default function CvInterviewPage({ from, resume: wantsResume }) {
               <li><Icon name="file" size={15} /> Câu hỏi soạn từ CV & JD của bạn</li>
               <li><Icon name="chat" size={15} /> {analysis.plan.length} câu hỏi chính + câu hỏi đào sâu</li>
               <li><Icon name="globe" size={15} /> {setup.language === 'en' ? 'English' : 'Tiếng Việt'}</li>
-              <li><Icon name={setup.mode === 'ai' ? 'sparkles' : 'zap'} size={15} /> {setup.mode === 'ai' ? 'Chấm bằng AI thật' : 'Chấm theo quy tắc (demo)'}</li>
+              <li><Icon name={(setup.mode === 'ai' ? AI_MODE : MODES.demo).icon} size={15} /> {(setup.mode === 'ai' ? AI_MODE : MODES.demo).scoring}</li>
             </ul>
             <button className="btn btn-primary block" onClick={start}>
               <Icon name="mic" size={16} /> Bắt đầu phỏng vấn
@@ -373,22 +338,22 @@ export default function CvInterviewPage({ from, resume: wantsResume }) {
 
       {screen === 'interview' && setup && (
         <InterviewScreen
-          key={sessionKey}
+          key={session.sessionKey}
           setup={setup}
-          draft={draft}
+          draft={session.draft}
           onFinish={finish}
           onExit={() => go('review')}
         />
       )}
 
-      {screen === 'feedback' && result && setup && (
+      {screen === 'feedback' && session.result && setup && (
         <FeedbackScreen
-          result={result}
+          result={session.result}
           setup={setup}
           readOnly
           retryLabel="Phỏng vấn lại"
-          survey={progress.history.find((h) => h.id === result.id)?.survey}
-          onSurvey={(s) => { setProgress((p) => saveSurvey(p, result.id, s)); toast('Cảm ơn bạn đã góp ý!', 'success') }}
+          survey={session.survey}
+          onSurvey={session.sendSurvey}
           onRetry={start}
           onHistory={() => navigate('/history')}
           extraActions={<button className="btn btn-ghost" onClick={() => go('input')}>Thử CV hoặc JD khác</button>}

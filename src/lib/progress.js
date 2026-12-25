@@ -3,6 +3,7 @@
 // nên khi chuyển sang máy chủ thật chỉ cần thay loadProgress/saveProgress.
 import { storage } from '../services/storage.js'
 import { COMPANIES, TOPICS } from '../data/content.js'
+import { averageOf } from './scoring.js'
 
 const keyOf = (userId) => `palspeak:progress:${userId}`
 
@@ -35,6 +36,12 @@ export const isCvSession = (h) => h.kind === 'cv'
 // Gom các lần luyện cùng một bài: cùng doanh nghiệp + chủ đề, hoặc cùng vị trí trong JD.
 export const groupKey = (h) => (isCvSession(h) ? `cv:${h.cv.company}:${h.cv.role}` : doneKey(h.companyId, h.topicId))
 
+// Cách chấm của một buổi: phiên bản quy tắc + demo/AI. Các buổi trước Phase 2 chưa ghi phiên bản, tính là 1.
+export const scoringKey = (h) => `${h.result?.scoring?.version ?? 1}:${h.result?.scoring?.engine ?? h.mode}`
+
+// Chỉ so sánh điểm giữa các lần luyện cùng một bài VÀ được chấm cùng một cách.
+export const trendKey = (h) => `${groupKey(h)}|${scoringKey(h)}`
+
 // Tên hiển thị của một buổi trong lịch sử.
 export function sessionLabel(h) {
   if (isCvSession(h)) {
@@ -66,7 +73,7 @@ const answered = (a) => Boolean(a.answer?.trim())
 export function pointsForResult(result, timeChallenge) {
   const { answers } = result
   if (!answers.some(answered)) return 0
-  const total = answers.filter(answered).reduce((s, a) => s + (a.relevance + a.clarity + a.structure) / 3, 0)
+  const total = answers.filter(answered).reduce((s, a) => s + averageOf(a), 0)
   return pointsFor(total / answers.length, timeChallenge && answers.every(answered))
 }
 

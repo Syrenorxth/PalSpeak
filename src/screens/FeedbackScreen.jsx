@@ -3,14 +3,17 @@ import ScoreBar, { tone } from '../components/ScoreBar.jsx'
 import { ScoreRing, RadarChart } from '../components/Charts.jsx'
 import Icon, { SpeakerIcon } from '../components/Icons.jsx'
 import { COMPANIES, REVERSE_TIP } from '../data/content.js'
-import { splitSentences } from '../lib/mockEngine.js'
+import { CRITERIA } from '../data/rubric.js'
+import { isEstimate } from '../lib/modes.js'
+import { averageOf } from '../lib/scoring.js'
+import { countWords, splitSentences } from '../lib/text.js'
 import { speak, stopSpeaking, TTS_SUPPORTED } from '../lib/speech.js'
 
-const CRITERIA = [
-  ['relevance', 'Relevance', 'Đúng trọng tâm câu hỏi'],
-  ['clarity', 'Clarity', 'Diễn đạt rõ ràng, độ dài hợp lý'],
-  ['structure', 'Structure', 'Có cấu trúc (STAR / định nghĩa → ví dụ → so sánh / xử lý sự cố)']
-]
+// Vì sao điểm chỉ là ước tính. AI thật thì không có dòng này.
+const ESTIMATE_NOTE = {
+  demo: 'Đây là điểm ước tính khi luyện tập, tính theo quy tắc (từ ngữ đúng chủ đề, độ dài, cấu trúc câu), không phải đánh giá của AI hay nhà tuyển dụng. Câu trả lời mẫu là câu soạn sẵn. Bật AI thật để nhận nhận xét viết riêng theo nội dung của bạn.',
+  simulated: 'Buổi này dùng AI mô phỏng để thử nghiệm. Điểm và nhận xét được tính theo quy tắc, chỉ là ước tính, không phải đánh giá của AI thật.'
+}
 
 const VERDICT = {
   good: ['Rất tốt!', 'Bạn trả lời rõ ràng và có cấu trúc. Hãy thử doanh nghiệp hoặc chủ đề khó hơn.'],
@@ -42,7 +45,7 @@ function AnnotatedAnswer({ answer, issues }) {
 // Phần "Bạn có câu hỏi nào không?" cuối buổi: không chấm điểm, chỉ góp ý.
 function ReverseBox({ reverse, lang }) {
   const text = (reverse.text || '').trim()
-  const n = text ? text.split(/\s+/).length : 0
+  const n = countWords(text)
   const declined = !text || /^(no|nope|not really|không|dạ không|em không|mình không)\b/i.test(text)
   const asked = !declined && (text.includes('?') || n >= 6)
   return (
@@ -126,7 +129,7 @@ export default function FeedbackScreen({ result, setup, survey, onSurvey, onRetr
         <div className="result-score">
           <ScoreRing value={overall.avg} size={150} stroke={12} />
           <div>
-            <span className="kicker">Điểm trung bình</span>
+            <span className="kicker">{isEstimate(result.mode) ? 'Điểm ước tính khi luyện tập' : 'Điểm trung bình do AI chấm'}</span>
             <h2>{headline}</h2>
             <p className="muted">{advice}</p>
             <div className="result-chips">
@@ -141,10 +144,10 @@ export default function FeedbackScreen({ result, setup, survey, onSurvey, onRetr
           </div>
         </div>
         <div className="result-criteria">
-          <RadarChart size={210} data={CRITERIA.map(([k, label]) => ({ label, value: overall[k] }))} />
+          <RadarChart size={210} data={CRITERIA.map((c) => ({ label: c.label, value: overall[c.id] }))} />
           <div className="criteria">
-            {CRITERIA.map(([k, label, hint]) => (
-              <ScoreBar key={k} label={label} hint={hint} value={overall[k]} />
+            {CRITERIA.map((c) => (
+              <ScoreBar key={c.id} label={c.label} hint={c.hint} value={overall[c.id]} />
             ))}
           </div>
         </div>
@@ -163,16 +166,14 @@ export default function FeedbackScreen({ result, setup, survey, onSurvey, onRetr
       <div className="card summary">
         <h3 className="block-title"><Icon name="sparkles" size={16} /> Nhận xét chung</h3>
         <p>{result.summary}</p>
-        {result.mode === 'demo' && (
-          <p className="muted small">Chế độ demo chấm theo quy tắc (từ khóa, độ dài, cấu trúc câu) và dùng câu trả lời mẫu soạn sẵn. Bật AI thật để nhận nhận xét và câu trả lời mẫu viết riêng theo nội dung của bạn.</p>
-        )}
+        {ESTIMATE_NOTE[result.mode] && <p className="muted small estimate-note">{ESTIMATE_NOTE[result.mode]}</p>}
       </div>
 
       <h3 className="section-title">Chi tiết từng câu hỏi</h3>
       <div className="stack">
         {result.answers.map((a, i) => {
           const issues = a.sentenceIssues || []
-          const avg = (a.relevance + a.clarity + a.structure) / 3
+          const avg = averageOf(a)
           return (
             <article key={i} className={`card answer ${open === i ? 'expanded' : ''}`}>
               <button className="answer-head" onClick={() => setOpen(open === i ? -1 : i)} aria-expanded={open === i}>
@@ -180,8 +181,8 @@ export default function FeedbackScreen({ result, setup, survey, onSurvey, onRetr
                 <span className="answer-q">{a.question}</span>
                 <span className="answer-scores">
                   {issues.length > 0 && <span className="mini low">{issues.length} lỗi</span>}
-                  {CRITERIA.map(([k, label]) => (
-                    <span key={k} className={`mini ${tone(a[k])}`} title={label}>{label[0]} {a[k]}</span>
+                  {CRITERIA.map((c) => (
+                    <span key={c.id} className={`mini ${tone(a[c.id])}`} title={c.label}>{c.label[0]} {a[c.id]}</span>
                   ))}
                   <Icon name="chevronDown" className="chev" />
                 </span>

@@ -122,13 +122,18 @@ Tài khoản và tiến độ lưu riêng trên từng máy, nên trên điện 
 | | Chế độ demo | AI thật |
 |---|---|---|
 | Khi nào dùng | Mặc định khi chưa có API key. Hợp để trình chiếu vì không phụ thuộc mạng. | Khi muốn trải nghiệm đầy đủ. |
-| Người phỏng vấn | Đi theo kịch bản soạn sẵn, hỏi đào sâu theo quy tắc. | AI đóng vai, hỏi đào sâu dựa trên chính câu bạn vừa trả lời. |
-| Chấm điểm | Theo quy tắc: từ khóa, độ dài, cấu trúc câu. | AI chấm và nhận xét chi tiết. |
+| Người phỏng vấn | Đi theo kịch bản soạn sẵn, hỏi đào sâu theo quy tắc. | Câu hỏi chính giữ nguyên văn; AI viết lời dẫn theo vai và câu đào sâu dựa trên chính câu bạn vừa trả lời. |
+| Chấm điểm | **Điểm ước tính** theo quy tắc: từ ngữ đúng chủ đề, độ dài, cấu trúc câu. Câu lạc đề hoặc nhồi từ khóa dưới 5 điểm. | AI chấm và nhận xét chi tiết. |
 | Câu trả lời mẫu | Câu mẫu soạn sẵn. | AI viết lại dựa trên kinh nghiệm bạn đã kể. |
 | Cần gì | Không cần gì. | API key (OpenAI hoặc Google Gemini) và mạng Internet. |
 
 Thanh trên cùng của app cho biết đang ở chế độ nào: **Chế độ demo** hoặc **AI sẵn sàng**.
 Nếu AI lỗi giữa buổi, app giữ nguyên các câu đã trả lời và cho hai lựa chọn: **Thử lại** hoặc **Tiếp tục ở chế độ demo**.
+
+### AI mô phỏng (thử luồng AI khi chưa có key)
+
+Đặt `AI_PROVIDER=simulated` trong `.env` rồi chạy lại `npm run dev`. Mọi thứ đi qua đúng máy chủ như AI thật, nhưng câu nói là soạn sẵn
+và điểm tính theo quy tắc. App luôn ghi nhãn **AI mô phỏng** và **điểm ước tính**; đây không phải đánh giá của AI.
 
 ### Bật AI thật
 
@@ -139,8 +144,9 @@ Nếu AI lỗi giữa buổi, app giữ nguyên các câu đã trả lời và c
      và thêm dấu `#` vào 4 dòng của "Cách 1". Nếu báo lỗi tên model, kiểm tra tên model đang được hỗ trợ trên trang của Google.
 3. Tắt app (`Ctrl + C`) rồi chạy lại `npm run dev`. App chỉ đọc file `.env` lúc khởi động.
 
-API key chỉ nằm ở máy chủ của Vite (`vite.config.js` dùng lại đúng hàm `functions/api/chat.js`), trình duyệt chỉ gọi `/api/chat` nên **không nhìn thấy key**.
-Khi đưa lên mạng, việc này do `functions/api/chat.js` chạy trên Cloudflare đảm nhận (xem mục 13).
+API key và toàn bộ lời nhắc cho AI chỉ nằm ở máy chủ (`functions/`, được `vite.config.js` dùng lại khi chạy trên máy). Trình duyệt chỉ gửi lựa chọn và câu trả lời
+tới `/api/interview/reply`, `/api/interview/evaluate`, `/api/cv/analyze` nên **không nhìn thấy key** và không sửa được luật chấm.
+Khi đưa lên mạng, các hàm này chạy trên Cloudflare (xem mục 13).
 **Tuyệt đối không** đưa file `.env` lên GitHub hay gửi cho người khác (file này đã nằm trong `.gitignore`).
 
 ## 6. Giọng nói và ngôn ngữ phỏng vấn
@@ -235,6 +241,10 @@ Mỗi câu hỏi được chấm theo thang 10 với 3 tiêu chí:
 | **Clarity** | Diễn đạt rõ ràng, độ dài hợp lý, ít từ đệm |
 | **Structure** | Có cấu trúc: STAR với câu hành vi; định nghĩa → ví dụ → so sánh với câu kiến thức; xác nhận, khoanh vùng → nguyên nhân → giải pháp → báo cáo với câu xử lý sự cố hoặc tình huống khó |
 
+- Tiêu chí, trọng số, mốc điểm và ngưỡng nằm trong `src/data/rubric.js`. Mỗi lần chỉnh phải tăng `SCORING_VERSION`.
+- Mỗi buổi lưu phiên bản và cách chấm (demo, AI mô phỏng, AI thật). App chỉ so sánh tiến bộ giữa các buổi được chấm cùng một cách.
+- Chưa có điểm của người chấm để đối chiếu, nên hãy coi điểm là gợi ý luyện tập. Cách thêm điểm của nhóm: `scoring/README.md`.
+
 Ngoài điểm, mỗi câu còn có:
 
 - **Lỗi theo từng câu:** câu có vấn đề được **tô đỏ và đánh số** ngay trong câu trả lời, kèm "Vấn đề" và "Nên sửa"
@@ -301,15 +311,25 @@ PalSpeak/
 ├── index.html
 ├── package.json
 ├── package-lock.json          # Khóa phiên bản thư viện, luôn đưa lên GitHub cùng package.json
-├── vite.config.js             # Cấu hình Vite, chạy functions/api/chat.js khi phát triển trên máy
+├── vite.config.js             # Cấu hình Vite, chạy các hàm trong functions/api khi phát triển trên máy
 ├── .env.example               # Mẫu cấu hình AI (sao chép thành .env)
 ├── eslint.config.js           # Quy tắc kiểm tra code
 ├── vitest.config.js           # Cấu hình kiểm thử logic
 ├── playwright.config.js       # Cấu hình kiểm thử giao diện
 ├── .github/workflows/ci.yml   # Tự kiểm tra khi push lên main hoặc mở pull request
 ├── tests/                     # unit/ (logic) và e2e/ (giao diện trên trình duyệt)
-├── functions/
-│   └── api/chat.js            # Hàm chạy trên Cloudflare: kiểm tra mã truy cập, giới hạn lượt gọi, rồi gọi AI
+├── scoring/                   # 40 câu trả lời mẫu và chỗ đặt điểm của người chấm (npm run scoring)
+├── scripts/scoring.js         # So sánh điểm của app với điểm của người chấm
+├── functions/                 # Máy chủ, chạy trên Cloudflare
+│   ├── api/interview/         # reply.js: lượt nói tiếp theo; evaluate.js: chấm điểm cả buổi
+│   ├── api/cv/analyze.js      # Quét CV và JD
+│   └── _lib/
+│       ├── guard.js           # Kiểm tra mã truy cập, nguồn gọi, giới hạn lượt gọi
+│       ├── provider.js        # Gọi AI, kiểm tra kết quả, tự gọi lại một lần
+│       ├── simulated.js       # AI mô phỏng
+│       ├── prompts.js         # Toàn bộ lời nhắc cho AI
+│       ├── interview.js       # Kiểm tra dữ liệu gửi lên, xác định đang ở câu nào
+│       └── errors.js          # Lỗi có thông báo cho người dùng
 └── src/
     ├── main.jsx               # Điểm khởi động React
     ├── App.jsx                # Định tuyến các trang, chặn trang cần đăng nhập
@@ -324,12 +344,20 @@ PalSpeak/
     │   ├── schoolData.js      # Dữ liệu mẫu nhà trường + chỉ số thử nghiệm
     │   └── storage.js         # Đọc/ghi localStorage
     ├── data/
-    │   └── content.js         # Ngành, doanh nghiệp, người phỏng vấn, bài học, câu hỏi, câu mẫu
+    │   ├── content.js         # Ngành, doanh nghiệp, người phỏng vấn, bài học, câu hỏi, câu mẫu
+    │   └── rubric.js          # Tiêu chí, trọng số, ngưỡng và phiên bản cách chấm
     ├── lib/
-    │   ├── mockEngine.js      # Chế độ demo: kịch bản phỏng vấn, chấm theo quy tắc, bắt lỗi từng câu
-    │   ├── aiEngine.js        # Chế độ AI: người phỏng vấn AI + chấm điểm bằng AI
-    │   ├── interviewEngine.js # Gói hai chế độ về một giao diện, lưu nháp, chuyển AI sang demo
-    │   ├── cvJd.js            # Đọc file CV/JD và quét bằng AI hoặc từ khóa
+    │   ├── mockEngine.js      # Chế độ demo: kịch bản phỏng vấn
+    │   ├── scoring.js         # Chấm theo quy tắc, bắt lỗi từng câu, phát hiện câu vô nghĩa (máy chủ dùng chung)
+    │   ├── evaluation.js      # Kiểm tra kết quả chấm của AI, ghép với câu trả lời gốc (máy chủ dùng chung)
+    │   ├── aiClient.js        # Gọi API của máy chủ, mã truy cập AI
+    │   ├── aiEngine.js        # Buổi phỏng vấn ở chế độ AI
+    │   ├── interviewEngine.js # Gói các chế độ về một giao diện, lưu nháp, chuyển AI sang demo
+    │   ├── useInterviewSession.js # Bắt đầu, làm tiếp, lưu kết quả; dùng chung cho hai trang phỏng vấn
+    │   ├── modes.js           # Nhãn AI thật / AI mô phỏng / Demo
+    │   ├── cvJd.js            # Đọc file CV/JD, quét bằng AI hoặc từ khóa
+    │   ├── cvRules.js         # So khớp CV với JD theo từ khóa (máy chủ dùng chung)
+    │   ├── text.js            # Hàm xử lý chữ dùng chung
     │   ├── speech.js          # Đọc thành tiếng và nói thành chữ (Web Speech API)
     │   ├── progress.js        # Điểm rèn luyện, mở khóa, lịch sử, cấp độ, thống kê
     │   ├── achievements.js    # 13 huy hiệu
@@ -377,9 +405,9 @@ PalSpeak/
 
 **Đưa lên mạng bằng Cloudflare Pages (một nơi cho cả web, gói miễn phí):**
 
-Giao diện chạy trên Cloudflare Pages, còn `/api/chat` do `functions/api/chat.js` xử lý ngay trên Cloudflare, nên không cần thuê máy chủ riêng.
+Giao diện chạy trên Cloudflare Pages, còn `/api/*` do các hàm trong `functions/api` xử lý ngay trên Cloudflare, nên không cần thuê máy chủ riêng.
 Chi phí hosting 0 VND theo gói miễn phí, chỉ tốn tiền tên miền nếu muốn dùng tên riêng (không bắt buộc, Cloudflare cấp sẵn địa chỉ `ten-du-an.pages.dev`).
-Hàm `/api/chat` tính vào hạn mức miễn phí của Cloudflare Workers (khoảng 100.000 lượt mỗi ngày lúc viết; nên kiểm tra lại trên trang của Cloudflare).
+Các hàm `/api/*` tính vào hạn mức miễn phí của Cloudflare Workers (khoảng 100.000 lượt mỗi ngày lúc viết; nên kiểm tra lại trên trang của Cloudflare).
 
 1. Đưa code lên GitHub (đã có repo của nhóm).
 2. Vào dash.cloudflare.com → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**, chọn repo PalSpeak.
@@ -406,7 +434,7 @@ npm run build
 npm run preview
 ```
 
-Khi `.env` không có API key, `npm run preview` chạy **chế độ demo**. Khi có key, lệnh này cũng chuyển `/api/chat` tới AI thật giống `npm run dev` (có tính phí).
+Khi `.env` không có API key, `npm run preview` chạy **chế độ demo**. Khi có key, lệnh này cũng gọi AI thật giống `npm run dev` (có tính phí).
 
 **Chạy kiểm thử** (cần Node.js 20.19 trở lên hoặc 22.13 trở lên; không gọi AI thật):
 
@@ -417,7 +445,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Lệnh `playwright install` chỉ cần chạy lần đầu.
+Lệnh `playwright install` chỉ cần chạy lần đầu. `npm run scoring` so sánh điểm của app với điểm người chấm (xem `scoring/README.md`).
 
 ## 14. Phạm vi MVP
 

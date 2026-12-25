@@ -1,13 +1,16 @@
 // Gói hai "bộ máy" phỏng vấn (demo và AI) về cùng một giao diện, kèm lưu nháp và chuyển AI sang demo.
+import { AI_SIMULATED } from './aiClient.js'
 import { createMockSession, mockStart, mockReply, mockEvaluate } from './mockEngine.js'
 import { createAiSession, aiStart, aiReply, aiEvaluate, packAiSession, unpackAiSession, toDemoSession } from './aiEngine.js'
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
-// index(): câu chính đang hỏi (chỉ chế độ demo biết chính xác; AI tự dẫn dắt nên trả về null).
+// index(): câu chính đang hỏi; bằng số câu chính khi đang ở lượt "Bạn có câu hỏi nào không?".
+// label(): 'demo', 'ai' hoặc 'simulated' (máy chủ dùng AI mô phỏng), dùng để ghi nhãn trên màn hình.
 function demoEngine(s) {
   return {
     mode: 'demo',
+    label: () => 'demo',
     plan: s.plan,
     index: () => (s.reverseAsked ? s.plan.length : s.index),
     start: async () => { await wait(500); return mockStart(s) },
@@ -23,8 +26,9 @@ function demoEngine(s) {
 function aiEngine(s, signal) {
   return {
     mode: 'ai',
+    label: () => ((s.simulated ?? AI_SIMULATED) ? 'simulated' : 'ai'),
     plan: s.plan,
-    index: () => (s.reverseAsked ? s.plan.length : null),
+    index: () => s.index,
     start: () => aiStart(s, signal),
     reply: (text, timedOut, spoken) => aiReply(s, text, timedOut, spoken, signal),
     evaluate: () => aiEvaluate(s, signal),

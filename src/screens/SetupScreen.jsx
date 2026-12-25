@@ -1,6 +1,7 @@
 import { COMPANIES, TOPICS, PERSONAS, POSITIONS, personasOf, resolvePersona, defaultPersonaOf, careerById, stageName } from '../data/content.js'
 import { isTopicUnlocked, doneKey } from '../lib/progress.js'
-import { AI_ENABLED } from '../lib/aiEngine.js'
+import { AI_ENABLED } from '../lib/aiClient.js'
+import { AI_MODE, MODES } from '../lib/modes.js'
 import { STT_SUPPORTED, TTS_SUPPORTED } from '../lib/speech.js'
 import { Avatar } from '../components/Brand.jsx'
 import Icon from '../components/Icons.jsx'
@@ -92,7 +93,7 @@ export default function SetupScreen({ setup, progress, onChange, onLearn, onSkip
             <div>
               <h4>Chế độ chấm</h4>
               <div className="chips">
-                <button disabled={!AI_ENABLED} className={`chip ${setup.mode === 'ai' ? 'on' : ''}`} onClick={() => onChange({ mode: 'ai' })}><Icon name="sparkles" size={14} /> AI thật</button>
+                <button disabled={!AI_ENABLED} className={`chip ${setup.mode === 'ai' ? 'on' : ''}`} onClick={() => onChange({ mode: 'ai' })}><Icon name={AI_MODE.icon} size={14} /> {AI_MODE.name}</button>
                 <button className={`chip ${setup.mode === 'demo' ? 'on' : ''}`} onClick={() => onChange({ mode: 'demo' })}>Chế độ demo</button>
               </div>
               {!AI_ENABLED && <p className="muted small">Chưa cấu hình API key nên đang dùng chế độ demo. Xem README để bật AI.</p>}
@@ -141,7 +142,7 @@ export default function SetupScreen({ setup, progress, onChange, onLearn, onSkip
           <li><Icon name="chat" size={15} /> {questions} câu hỏi chính + câu hỏi đào sâu</li>
           <li><Icon name="globe" size={15} /> {setup.language === 'en' ? 'English' : 'Tiếng Việt'}</li>
           <li><Icon name="clock" size={15} /> {setup.timeChallenge ? `${persona.timeLimit} giây mỗi câu` : 'Không giới hạn thời gian'}</li>
-          <li><Icon name={setup.mode === 'ai' ? 'sparkles' : 'zap'} size={15} /> {setup.mode === 'ai' ? 'Chấm bằng AI thật' : 'Chấm theo quy tắc (demo)'}</li>
+          <li><Icon name={(setup.mode === 'ai' ? AI_MODE : MODES.demo).icon} size={15} /> {(setup.mode === 'ai' ? AI_MODE : MODES.demo).scoring}</li>
         </ul>
         <button className="btn btn-accent block" onClick={onLearn}>
           <Icon name="book" size={16} /> Học trước{progress.lessons[topic.id] ? '' : ' (+5 điểm)'}

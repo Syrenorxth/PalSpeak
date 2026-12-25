@@ -6,7 +6,7 @@ import Icon from '../components/Icons.jsx'
 import { Link, navigate } from '../router.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { PERSONAS } from '../data/content.js'
-import { saveSurvey, sessionLabel, isCvSession, groupKey } from '../lib/progress.js'
+import { saveSurvey, sessionLabel, isCvSession, trendKey } from '../lib/progress.js'
 import { fmtDateTime } from '../lib/format.js'
 
 export default function SessionPage({ id }) {
@@ -27,7 +27,7 @@ export default function SessionPage({ id }) {
 
   const label = sessionLabel(entry)
   const cv = isCvSession(entry)
-  const older = progress.history.slice(progress.history.indexOf(entry) + 1).find((h) => groupKey(h) === groupKey(entry))
+  const older = progress.history.slice(progress.history.indexOf(entry) + 1).find((h) => trendKey(h) === trendKey(entry))
 
   return (
     <AppShell

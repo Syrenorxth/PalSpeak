@@ -5,7 +5,7 @@ import { Brand, Avatar } from './Brand.jsx'
 import Icon from './Icons.jsx'
 import { Link, navigate, useRoute } from '../router.jsx'
 import { useApp } from '../context/AppContext.jsx'
-import { AI_ENABLED } from '../lib/aiEngine.js'
+import { AI_ENABLED, AI_SIMULATED } from '../lib/aiClient.js'
 
 const NAV = {
   student: [
@@ -107,9 +107,12 @@ export function AppShell({ title, subtitle, actions, focus = false, children }) 
           </div>
           <div className="topbar-right">
             {actions}
-            <span className={`mode-chip ${AI_ENABLED ? 'ai' : 'demo'}`} title={AI_ENABLED ? 'Đã cấu hình API key, có thể dùng AI thật' : 'Chưa cấu hình API key, chấm điểm theo quy tắc'}>
-              <Icon name={AI_ENABLED ? 'sparkles' : 'zap'} size={14} />
-              {AI_ENABLED ? 'AI sẵn sàng' : 'Chế độ demo'}
+            <span
+              className={`mode-chip ${AI_ENABLED && !AI_SIMULATED ? 'ai' : 'demo'}`}
+              title={AI_SIMULATED ? 'Máy chủ đang dùng AI mô phỏng để thử nghiệm, điểm là ước tính' : AI_ENABLED ? 'Đã cấu hình API key, có thể dùng AI thật' : 'Chưa cấu hình API key, chấm điểm theo quy tắc'}
+            >
+              <Icon name={AI_ENABLED && !AI_SIMULATED ? 'sparkles' : 'zap'} size={14} />
+              {AI_SIMULATED ? 'AI mô phỏng' : AI_ENABLED ? 'AI sẵn sàng' : 'Chế độ demo'}
             </span>
             {user.role === 'student' && (
               <Link to="/achievements" className="points-chip" title="Điểm rèn luyện">

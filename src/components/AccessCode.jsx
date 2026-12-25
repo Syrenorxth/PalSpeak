@@ -1,6 +1,6 @@
 // Ô nhập mã truy cập AI (bản thử nghiệm chỉ mở AI cho người có mã).
 import { useState } from 'react'
-import { getAccessCode, setAccessCode } from '../lib/aiEngine.js'
+import { getAccessCode, setAccessCode } from '../lib/aiClient.js'
 
 export default function AccessCode({ onSaved, buttonLabel = 'Lưu mã', busy = false }) {
   const [code, setCode] = useState(getAccessCode)

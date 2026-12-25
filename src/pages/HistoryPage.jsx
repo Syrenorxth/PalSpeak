@@ -7,7 +7,8 @@ import Icon from '../components/Icons.jsx'
 import { Link } from '../router.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { TOPICS, PERSONAS, CAREERS, companiesOf } from '../data/content.js'
-import { statsOf, groupKey, sessionLabel, isCvSession } from '../lib/progress.js'
+import { statsOf, trendKey, scoringKey, sessionLabel, isCvSession } from '../lib/progress.js'
+import { modeOf } from '../lib/modes.js'
 import { fmtDateTime, fmtShort, score1, downloadFile, toCsv } from '../lib/format.js'
 
 const matchCompany = (h, company) => company === 'all' || (company === 'cv' ? isCvSession(h) : h.companyId === company)
@@ -25,7 +26,7 @@ export default function HistoryPage() {
   // So sánh lần đầu và lần gần nhất của từng chủ đề (chỉ số H2 của MVP).
   const compare = useMemo(() => {
     const groups = {}
-    for (const h of [...progress.history].reverse()) (groups[groupKey(h)] ||= []).push(h)
+    for (const h of [...progress.history].reverse()) (groups[trendKey(h)] ||= []).push(h)
     return Object.entries(groups).filter(([, g]) => g.length >= 2).map(([key, g]) => ({
       key,
       title: sessionLabel(g[0]).title,
@@ -35,12 +36,14 @@ export default function HistoryPage() {
     }))
   }, [progress.history])
 
+  const mixed = new Set(rows.map(scoringKey)).size > 1
+
   const exportCsv = () => {
     const data = [
-      ['Thời gian', 'Doanh nghiệp', 'Vị trí', 'Chủ đề', 'Người phỏng vấn', 'Ngôn ngữ', 'Chế độ', 'Relevance', 'Clarity', 'Structure', 'Điểm TB', 'Điểm RL'],
+      ['Thời gian', 'Doanh nghiệp', 'Vị trí', 'Chủ đề', 'Người phỏng vấn', 'Ngôn ngữ', 'Chế độ', 'Phiên bản chấm', 'Relevance', 'Clarity', 'Structure', 'Điểm TB', 'Điểm RL'],
       ...rows.map((h) => [
         fmtDateTime(h.at), sessionLabel(h).company, h.position, sessionLabel(h).topic, PERSONAS[h.personaId]?.name,
-        h.language === 'vi' ? 'Tiếng Việt' : 'English', h.mode === 'ai' ? 'AI' : 'Demo',
+        h.language === 'vi' ? 'Tiếng Việt' : 'English', modeOf(h.mode).name, h.result?.scoring?.version ?? 1,
         score1(h.result?.overall?.relevance), score1(h.result?.overall?.clarity), score1(h.result?.overall?.structure), score1(h.avg), h.earned
       ])
     ]
@@ -82,6 +85,7 @@ export default function HistoryPage() {
         <section className="card">
           <div className="card-head"><h2>Điểm theo thời gian</h2></div>
           <LineChart points={[...rows].reverse().map((h) => ({ label: fmtShort(h.at), value: h.avg }))} emptyText="Không có buổi nào khớp bộ lọc" />
+          {mixed && <p className="muted small">Các buổi này được chấm bằng cách khác nhau (AI, demo hoặc quy tắc chấm cũ), nên điểm trên biểu đồ chỉ để tham khảo.</p>}
         </section>
         <section className="card">
           <div className="card-head"><h2>Lần đầu và lần gần nhất</h2></div>
@@ -137,7 +141,7 @@ export default function HistoryPage() {
               {rows.map((h) => (
                 <tr key={h.id || h.at}>
                   <td>{fmtDateTime(h.at)}{h.sample && <span className="tag inline">Mẫu</span>}</td>
-                  <td>{sessionLabel(h).company}<small className="block muted">{h.position}</small></td>
+                  <td>{sessionLabel(h).company}<small className="block muted">{h.position} · {modeOf(h.mode).name}</small></td>
                   <td>{sessionLabel(h).topic}</td>
                   <td>{PERSONAS[h.personaId]?.name}</td>
                   <td>{h.language === 'vi' ? 'Tiếng Việt' : h.language === 'en' ? 'English' : '–'}</td>

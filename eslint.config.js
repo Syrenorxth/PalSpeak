@@ -3,7 +3,7 @@ import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 
 export default [
-  { ignores: ['dist', 'dist-ai', 'coverage', 'playwright-report', 'test-results', '.wrangler'] },
+  { ignores: ['dist', 'dist-ai', 'dist-sim', 'coverage', 'playwright-report', 'test-results', '.wrangler'] },
   js.configs.recommended,
   {
     rules: {
@@ -11,7 +11,7 @@ export default [
       'no-unused-vars': ['error', { ignoreRestSiblings: true }],
       // Lỗi hiện cho người dùng được viết lại bằng tiếng Việt, không cần kèm lỗi gốc.
       'preserve-caught-error': 'off',
-      // mockEngine.js dùng khoảng \x00-\x7F để nhận biết từ khóa không dấu.
+      // scoring.js dùng khoảng \x00-\x7F để nhận biết từ khóa không dấu.
       'no-control-regex': 'off'
     }
   },
@@ -28,5 +28,5 @@ export default [
     }
   },
   { files: ['functions/**/*.js'], languageOptions: { globals: globals.serviceworker } },
-  { files: ['*.config.js', 'tests/**/*.js'], languageOptions: { globals: { ...globals.node, ...globals.browser } } }
+  { files: ['*.config.js', 'tests/**/*.js', 'scripts/**/*.js'], languageOptions: { globals: { ...globals.node, ...globals.browser } } }
 ]

@@ -61,14 +61,14 @@ function QuestionBank({ career }) {
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm câu hỏi…" aria-label="Tìm câu hỏi" />
         </label>
         <div className="chips">
-          <button className={`chip ${kind === 'all' ? 'on' : ''}`} onClick={() => setKind('all')}>Tất cả ({ALL.filter((x) => !x.career || x.career === career).length})</button>
+          <button aria-pressed={kind === 'all'} className={`chip ${kind === 'all' ? 'on' : ''}`} onClick={() => setKind('all')}>Tất cả ({ALL.filter((x) => !x.career || x.career === career).length})</button>
           {Object.entries(KINDS).map(([k, [label]]) => (
-            <button key={k} className={`chip ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>{label}</button>
+            <button key={k} aria-pressed={kind === k} className={`chip ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>{label}</button>
           ))}
         </div>
         <div className="segmented small">
-          <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
-          <button className={lang === 'vi' ? 'on' : ''} onClick={() => setLang('vi')}>VI</button>
+          <button aria-pressed={lang === 'en'} className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
+          <button aria-pressed={lang === 'vi'} className={lang === 'vi' ? 'on' : ''} onClick={() => setLang('vi')}>VI</button>
         </div>
       </div>
 
@@ -139,7 +139,7 @@ export default function LibraryPage({ tab = 'lessons' }) {
         <div className="lesson-layout">
           <div className="lesson-nav">
             {TOPICS.map((t) => (
-              <button key={t.id} className={`option ${lesson === t.id ? 'on' : ''}`} onClick={() => setLesson(t.id)}>
+              <button key={t.id} aria-pressed={lesson === t.id} className={`option ${lesson === t.id ? 'on' : ''}`} onClick={() => setLesson(t.id)}>
                 <span className="option-num">Chủ đề {t.id}</span>
                 <span className="option-title">{lessonFor(t.id, career).title}</span>
               </button>

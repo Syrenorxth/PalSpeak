@@ -17,7 +17,7 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 | 4: real accounts and database | Code complete on the same branch; live Google and Cloudflare checks BLOCKED (need credentials) |
 | 5: real school dashboard | Done on the same branch |
 | 6: pronunciation evaluation | Code complete on the same branch; real Azure scoring BLOCKED (needs a key and speakers) |
-| 7 | In progress on the same branch, one final pull request |
+| 7: interface, performance, launch | Code complete on the same branch; launch checklist (section 5) still has items that need people or live services |
 
 **Phase 2 acceptance**
 - [x] Every question has exactly one result, or the user sees a retry option
@@ -56,6 +56,12 @@ Decision to review: schools see each consenting student's name, session count an
 
 Scope: shadowing only. Free answers can follow once real scores have been checked.
 
+**Phase 7 acceptance**
+- [x] PASS: a full interview by keyboard only, focus kept in dialogs, 320 px width, and no serious or critical axe issues in light and dark themes (automated; no test with a real screen reader)
+- [ ] PARTIAL: the section 5 checklist. Open items need a live deployment, provider keys, real devices or people.
+
+Notes: button text on orange changed from white to dark purple because white reached only 2.97:1 contrast. The start script went from 394 kB (at the audit) to 312 kB with the other pages loaded on demand. Content policy ships in report-only mode; browser tests run with it enforced. Payments were not added: the business plan does not require them yet.
+
 **Pending from Phase 1**
 - [ ] Cloudflare: set `AI_ACCESS_CODE` as a secret (AI mode stays off without it)
 - [ ] Cloudflare: set `AI_MODEL` to a supported model (`gemini-3.5-flash-lite` or `gpt-6-luna`); `gpt-4o-mini` shuts down on 14 January 2027
@@ -72,7 +78,7 @@ Scope: shadowing only. Free answers can follow once real scores have been checke
 - Main questions are now asked word for word; the AI writes only the greeting, the short reactions and the follow-up questions
 
 **Next steps**
-1. Finish Phases 4 to 7 on `feature/palspeak-remaining-phases`, then open one pull request for review
+1. Review the pull request from `feature/palspeak-remaining-phases` (Phases 3 to 7)
 2. Add a provider key to the local `.env`, collect team ratings and finish the three open Phase 2 checks
 3. Finish the pending Phase 1 deployment items
 
@@ -302,31 +308,31 @@ Scope: shadowing only. Free answers can follow once real scores have been checke
 ## 5. Production-readiness checklist
 
 **Reliability**
-- [ ] No open critical or high bugs; all tests pass
-- [ ] AI, speech and database outages show a useful message and lose no answers
-- [ ] Backup restore and rollback have been rehearsed
+- [x] No known critical or high bugs; all automated tests pass
+- [x] AI, speech and database outages show a useful message and lose no answers (simulated outages)
+- [ ] PARTIAL: backup restore rehearsed on local D1 only; live restore and rollback BLOCKED until deployed
 
 **Security**
-- [ ] No open AI route; limits and spending caps tested
-- [ ] Server login, roles and data ownership tested
-- [ ] Secrets only on the server; no critical or high package advisories
-- [ ] Security headers active
+- [ ] PARTIAL: no open AI route and app limits tested; provider spending cap must be set by the team
+- [ ] PARTIAL: tested with simulated sign-in; real Google sign-in BLOCKED (needs an OAuth client)
+- [x] Secrets only on the server; no package advisories on 25 December 2026
+- [ ] PARTIAL: active on the local Cloudflare runtime; check the live site, then enforce the content policy
 
 **Privacy**
-- [ ] Terms match actual data use and name the AI and speech providers
-- [ ] Consent, export, deletion and retention periods work
-- [ ] Legal review completed for student data
-- [ ] Logs contain no answers, CVs or audio
+- [x] Terms match actual data use and name the AI and speech providers
+- [x] Consent, export, deletion and retention periods work
+- [ ] BLOCKED: legal review for student data (needs a qualified person)
+- [x] Logs contain no answers, CVs or audio
 
 **Quality**
-- [ ] AI scoring meets the Phase 2 target and is described as practice feedback
-- [ ] No sample data outside demo accounts
-- [ ] Accessibility, phone and browser checks pass
+- [ ] BLOCKED: Phase 2 scoring target (needs team ratings and a provider key). Scores are described as practice feedback.
+- [x] No sample data outside demo accounts
+- [ ] PARTIAL: automated checks pass in Chromium; real phones, Edge, Safari and Firefox NOT TESTED
 
 **Operations**
-- [ ] Monitoring, cost alerts and a named owner are in place
-- [ ] AI and speech model shutdown dates reviewed
-- [ ] Setup and incident steps documented
+- [ ] PARTIAL: health check, error counts and steps are ready; the team must connect alerts and name an owner
+- [x] AI and speech model shutdown dates reviewed (December 2026)
+- [x] Setup and incident steps documented (`docs/VAN-HANH.md`)
 
 ## 6. Decisions needed before starting
 

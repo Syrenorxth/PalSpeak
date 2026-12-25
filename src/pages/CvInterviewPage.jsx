@@ -267,7 +267,7 @@ export default function CvInterviewPage({ source, resume: wantsResume }) {
               <h3 className="block-title"><span className="block-num">2</span> Người phỏng vấn</h3>
               <div className="grid grid-3 tight">
                 {personasOf(setup.careerId).map((p) => (
-                  <button key={p.id} className={`option persona ${setup.personaId === p.id ? 'on' : ''}`} onClick={() => update({ personaId: p.id })}>
+                  <button key={p.id} aria-pressed={setup.personaId === p.id} className={`option persona ${setup.personaId === p.id ? 'on' : ''}`} onClick={() => update({ personaId: p.id })}>
                     <Avatar name={p.name} size={44} />
                     <span className="option-title">{p.name}</span>
                     <span className="option-num">{p.role}</span>
@@ -284,15 +284,15 @@ export default function CvInterviewPage({ source, resume: wantsResume }) {
                 <div>
                   <h4>Ngôn ngữ phỏng vấn</h4>
                   <div className="chips">
-                    <button className={`chip ${setup.language === 'en' ? 'on' : ''}`} onClick={() => update({ language: 'en' })}>English</button>
-                    <button className={`chip ${setup.language === 'vi' ? 'on' : ''}`} onClick={() => update({ language: 'vi' })}>Tiếng Việt</button>
+                    <button aria-pressed={setup.language === 'en'} className={`chip ${setup.language === 'en' ? 'on' : ''}`} onClick={() => update({ language: 'en' })}>English</button>
+                    <button aria-pressed={setup.language === 'vi'} className={`chip ${setup.language === 'vi' ? 'on' : ''}`} onClick={() => update({ language: 'vi' })}>Tiếng Việt</button>
                   </div>
                 </div>
                 <div>
                   <h4>Chế độ chấm</h4>
                   <div className="chips">
-                    <button disabled={!AI_ENABLED} className={`chip ${setup.mode === 'ai' ? 'on' : ''}`} onClick={() => update({ mode: 'ai' })}><Icon name={AI_MODE.icon} size={14} /> {AI_MODE.name}</button>
-                    <button className={`chip ${setup.mode === 'demo' ? 'on' : ''}`} onClick={() => update({ mode: 'demo' })}>Chế độ demo</button>
+                    <button disabled={!AI_ENABLED} aria-pressed={setup.mode === 'ai'} className={`chip ${setup.mode === 'ai' ? 'on' : ''}`} onClick={() => update({ mode: 'ai' })}><Icon name={AI_MODE.icon} size={14} /> {AI_MODE.name}</button>
+                    <button aria-pressed={setup.mode === 'demo'} className={`chip ${setup.mode === 'demo' ? 'on' : ''}`} onClick={() => update({ mode: 'demo' })}>Chế độ demo</button>
                   </div>
                 </div>
                 <div>

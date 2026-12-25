@@ -22,7 +22,7 @@ export const LIMITS = {
   perDay: 3000 // số lần gọi AI toàn hệ thống, tính cả lần gọi lại khi AI trả lời sai định dạng
 }
 // Trần sử dụng mỗi ngày của toàn hệ thống cho từng loại dịch vụ tốn tiền: [biến môi trường, mặc định, lời báo khi hết].
-const QUOTAS = {
+export const QUOTAS = {
   ai: ['AI_LIMIT_PER_DAY', LIMITS.perDay, 'Hôm nay hệ thống đã dùng hết lượt AI. Bạn có thể tiếp tục ở chế độ demo.'],
   stt: ['SPEECH_STT_SECONDS_PER_DAY', 7200, 'Hôm nay hệ thống đã dùng hết lượt nhận diện giọng nói. Bạn vẫn luyện được bằng cách gõ.'],
   tts: ['SPEECH_TTS_CHARS_PER_DAY', 3000, 'Hôm nay hệ thống đã dùng hết lượt đọc thành tiếng.'],
@@ -73,7 +73,9 @@ async function hit(env, key, windowMs, now, amount = 1) {
   return hitMemory(`db:${key}`, windowMs, now, amount)
 }
 
-const limitOf = (value, fallback) => (Number(value) > 0 ? Number(value) : fallback)
+// Tên bộ đếm trong ngày của từng dịch vụ; 'all' là tên cũ của lượt gọi AI.
+export const quotaKey = (kind) => (kind === 'ai' ? 'all' : kind)
+export const limitOf = (value, fallback) => (Number(value) > 0 ? Number(value) : fallback)
 
 // Bọc một API: kiểm tra cấu hình, nguồn gọi, mã truy cập, kích thước, số lượt; rồi chạy
 // work({ input, provider, audio, user, env }) và trả kết quả dạng JSON (hoặc một Response). work báo lỗi bằng ApiError.
@@ -109,7 +111,7 @@ async function run(request, env, work, { create, audio }) {
       if (used > limitOf(env[limit], most)) throw new ApiError(429, 'quota', notice)
     }
     const [name, fallback, message] = QUOTAS[kind]
-    if ((await hit(env, kind === 'ai' ? 'all' : kind, DAY, Date.now(), Math.ceil(amount))) > limitOf(env[name], fallback)) throw new ApiError(429, 'quota', message)
+    if ((await hit(env, quotaKey(kind), DAY, Date.now(), Math.ceil(amount))) > limitOf(env[name], fallback)) throw new ApiError(429, 'quota', message)
   }
   const provider = create(env, spend)
   const accounts = accountsOn(env)

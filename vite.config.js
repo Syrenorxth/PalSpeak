@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { handleApi } from './scripts/localApi.js'
@@ -37,6 +38,12 @@ function localApi(fileEnv) {
   return { name: 'palspeak-local-api', configureServer: use, configurePreviewServer: use }
 }
 
+// npm run preview dùng đúng tiêu đề bảo mật của bản triển khai, và áp dụng thật chính sách nội dung thay vì chỉ báo cáo.
+function securityHeaders() {
+  const block = readFileSync(new URL('./public/_headers', import.meta.url), 'utf8').split(/\r?\n(?=\/)/).find((b) => b.startsWith('/*')) || ''
+  return Object.fromEntries([...block.matchAll(/^ {2}([\w-]+): (.+)$/gm)].filter(([, k]) => k !== 'Strict-Transport-Security').map(([, k, v]) => [k.replace('-Report-Only', ''), v.trim()]))
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const simulated = env.AI_PROVIDER === 'simulated'
@@ -51,8 +58,10 @@ export default defineConfig(({ mode }) => {
       __AI_ENABLED__: JSON.stringify(enabled),
       __AI_SIMULATED__: JSON.stringify(simulated),
       __ACCOUNTS__: JSON.stringify(accounts),
+      __ERROR_REPORTS__: JSON.stringify(accounts || enabled),
       __SPEECH__: JSON.stringify(speechFeatures(env))
     },
-    server: { port: 5173, open: true }
+    server: { port: 5173, open: true },
+    preview: { headers: securityHeaders() }
   }
 })

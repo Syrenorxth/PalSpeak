@@ -1,6 +1,6 @@
 // Khung trang: AppShell cho người đã đăng nhập (thanh bên + thanh trên),
 // PublicHeader/PublicFooter cho trang giới thiệu và đăng nhập.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Brand, Avatar } from './Brand.jsx'
 import Icon from './Icons.jsx'
 import { Link, navigate, useRoute } from '../router.jsx'
@@ -44,6 +44,8 @@ export function ThemeToggle({ className = '' }) {
   )
 }
 
+let lastPath = null // trang trước đó, để không cướp focus ở lần mở đầu tiên
+
 export function AppShell({ title, subtitle, actions, focus = false, children }) {
   const { user, progress, logout, toast } = useApp()
   const { path } = useRoute()
@@ -51,6 +53,25 @@ export function AppShell({ title, subtitle, actions, focus = false, children }) 
   const items = NAV[user.role] || NAV.student
 
   useEffect(() => { setOpen(false) }, [path])
+
+  // Mỗi trang có tên riêng trên tab trình duyệt; chuyển trang thì trình đọc màn hình đọc tiêu đề mới.
+  const heading = useRef(null)
+  useEffect(() => {
+    document.title = `${title} – PalSpeak`
+    if (lastPath && lastPath !== path) heading.current?.focus({ preventScroll: true })
+    lastPath = path
+  }, [title, path])
+
+  // Menu trên điện thoại: đưa focus vào menu khi mở, trả lại nút menu khi đóng bằng Escape.
+  const drawer = useRef(null)
+  const menuButton = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    drawer.current?.querySelector('.icon-btn')?.focus()
+    const onKey = (e) => { if (e.key === 'Escape') { setOpen(false); menuButton.current?.focus() } }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
 
   const isActive = (item) => (item.exact ? path === item.to : path === item.to || path.startsWith(`${item.to}/`))
 
@@ -67,7 +88,8 @@ export function AppShell({ title, subtitle, actions, focus = false, children }) 
 
   return (
     <div className={`shell ${focus ? 'focus' : ''} ${open ? 'nav-open' : ''}`}>
-      <aside className="sidebar" aria-label="Điều hướng chính">
+      <button className="skip-link" onClick={() => document.getElementById('main')?.focus()}>Bỏ qua menu, tới nội dung</button>
+      <aside className="sidebar" ref={drawer} aria-label="Điều hướng chính">
         <div className="sidebar-top">
           <Brand to={user.role === 'school' ? '/school' : '/dashboard'} light />
           <button className="icon-btn only-mobile" onClick={() => setOpen(false)} aria-label="Đóng menu"><Icon name="x" /></button>
@@ -105,9 +127,9 @@ export function AppShell({ title, subtitle, actions, focus = false, children }) 
 
       <div className="shell-main">
         <header className="topbar">
-          <button className="icon-btn menu-btn" onClick={() => setOpen(true)} aria-label="Mở menu"><Icon name="menu" /></button>
+          <button ref={menuButton} className="icon-btn menu-btn" aria-expanded={open} onClick={() => setOpen(true)} aria-label="Mở menu"><Icon name="menu" /></button>
           <div className="topbar-title">
-            <h1>{title}</h1>
+            <h1 ref={heading} tabIndex={-1}>{title}</h1>
             {subtitle && <p>{subtitle}</p>}
           </div>
           <div className="topbar-right">
@@ -127,7 +149,8 @@ export function AppShell({ title, subtitle, actions, focus = false, children }) 
               </Link>
             )}
             <ThemeToggle />
-            <Link to="/profile" className="me" aria-label="Hồ sơ của bạn">
+            <Link to="/profile" className="me">
+              <span className="sr-only">Hồ sơ của bạn</span>
               <Avatar name={user.name} size={34} />
               <span className="me-text">
                 <strong>{user.name}</strong>
@@ -136,7 +159,7 @@ export function AppShell({ title, subtitle, actions, focus = false, children }) 
             </Link>
           </div>
         </header>
-        <main className="page" id="main">{children}</main>
+        <main className="page" id="main" tabIndex={-1}>{children}</main>
       </div>
 
       {/* Nút nổi góc phải: tạo buổi phỏng vấn từ CV và JD của chính sinh viên */}
@@ -150,11 +173,12 @@ export function AppShell({ title, subtitle, actions, focus = false, children }) 
   )
 }
 
-export function PublicHeader() {
+// solid: luôn có nền tím, cho trang nền sáng.
+export function PublicHeader({ solid: always = false }) {
   const { user } = useApp()
-  const [solid, setSolid] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
-    const onScroll = () => setSolid(window.scrollY > 24)
+    const onScroll = () => setScrolled(window.scrollY > 24)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -170,7 +194,7 @@ export function PublicHeader() {
   }
 
   return (
-    <header className={`public-header ${solid ? 'solid' : ''}`}>
+    <header className={`public-header ${always || scrolled ? 'solid' : ''}`}>
       <div className="public-inner">
         <Brand light />
         <nav className="public-nav">
@@ -217,7 +241,7 @@ export function PublicFooter() {
         </div>
       </div>
       <div className="public-inner footer-note">
-        Điểm số do AI đưa ra chỉ phục vụ mục đích học tập, không phải đánh giá chính thức về năng lực tuyển dụng.
+        Điểm số chỉ phục vụ mục đích học tập, không phải đánh giá chính thức về năng lực tuyển dụng.
         Tên doanh nghiệp trong bài luyện là doanh nghiệp mô phỏng.
       </div>
     </footer>

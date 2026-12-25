@@ -1,0 +1,11 @@
+# Tiêu đề bảo mật cho file tĩnh trên Cloudflare Pages. API trong functions/ tự đặt tiêu đề riêng.
+# CSP đang ở chế độ chỉ báo cáo. Sau khi chạy ổn trên mạng, đổi tên dòng đó thành Content-Security-Policy (xem docs/VAN-HANH.md).
+# npm run preview và kiểm thử trình duyệt đã áp dụng thật chính sách này.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), microphone=(self)
+  Strict-Transport-Security: max-age=31536000
+  Cross-Origin-Opener-Policy: same-origin
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; report-uri /api/errors

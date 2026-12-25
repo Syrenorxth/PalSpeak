@@ -8,12 +8,13 @@ const SECTIONS = [
   ['Chế độ AI', 'Khi bật AI thật, nội dung câu hỏi và câu trả lời dạng chữ được gửi tới nhà cung cấp mô hình ngôn ngữ (OpenAI hoặc Google Gemini) để đóng vai người phỏng vấn và chấm điểm, đi qua máy chủ trung gian của PalSpeak trên Cloudflare. Máy chủ này không lưu nội dung, chỉ đếm số lượt gọi theo địa chỉ mạng đã được mã hóa một chiều để chống lạm dụng. Tùy gói dịch vụ, nhà cung cấp AI có thể lưu hoặc dùng nội dung để cải thiện sản phẩm của họ (ví dụ gói miễn phí của Google Gemini). Không nhập thông tin cá nhân nhạy cảm vào câu trả lời.'],
   ['CV và mô tả công việc (JD)', 'File CV/JD được đọc ngay trên trình duyệt, không tải file lên. Ở chế độ demo, nội dung chỉ được xử lý trên trình duyệt. Ở chế độ AI, phần chữ của CV và JD được gửi tới nhà cung cấp AI để phân tích, soạn câu hỏi và hỏi đào sâu. PalSpeak không lưu toàn văn CV/JD, nhưng lịch sử trên trình duyệt có giữ tên vị trí, công ty, kết quả quét, bản tóm tắt CV/JD và các câu hỏi (có thể nhắc tới chi tiết trong CV). Hãy xóa số điện thoại, địa chỉ, số giấy tờ trước khi gửi.'],
   ['Nhà trường', 'Chỉ khi bạn nhập mã lớp và bấm đồng ý, nhà trường mới xem được tên của bạn, số buổi luyện, điểm theo tiêu chí, số chủ đề đã hoàn thành và lần luyện gần nhất, tính từ lúc vào lớp. Nhà trường không xem được câu trả lời, nội dung luyện nói, CV, email hay các buổi trước đó. Kết quả khảo sát chỉ hiện ở dạng tổng hợp từ 5 sinh viên trở lên. Bạn có thể rời lớp bất cứ lúc nào trong Hồ sơ & cài đặt, và nhà trường mất quyền xem ngay lúc đó. Tài khoản nhà trường do nhóm PalSpeak duyệt.']
+  ['Báo lỗi kỹ thuật', 'Ở bản có máy chủ, khi giao diện gặp lỗi, app gửi tên loại lỗi, vị trí trong mã nguồn và tên trang để nhóm sửa. Báo cáo không có tên, tài khoản, câu trả lời, CV hay nội dung thông điệp lỗi. Máy chủ chỉ đếm số lần theo ngày và xóa sau 90 ngày.']
 ]
 
 export default function TermsPage() {
   return (
     <div className="landing">
-      <PublicHeader />
+      <PublicHeader solid />
       <section className="hero slim">
         <div className="hero-bg" aria-hidden="true" />
         <div className="public-inner">

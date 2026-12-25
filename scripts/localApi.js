@@ -8,6 +8,8 @@ import * as speakingEvaluate from '../functions/api/speaking/evaluate.js'
 import * as transcribe from '../functions/api/speech/transcribe.js'
 import * as synthesize from '../functions/api/speech/synthesize.js'
 import * as assess from '../functions/api/speech/assess.js'
+import * as errors from '../functions/api/errors.js'
+import * as health from '../functions/api/health.js'
 import * as google from '../functions/api/auth/google.js'
 import * as callback from '../functions/api/auth/callback.js'
 import * as logout from '../functions/api/auth/logout.js'
@@ -49,7 +51,9 @@ export const ACCOUNT_ROUTES = {
   '/api/school/classes': classes,
   '/api/school/classes/[id]': classOne
 }
-const ROUTES = { ...AI_ROUTES, ...ACCOUNT_ROUTES }
+// Không cần đăng nhập, không trả về dữ liệu của ai.
+export const OPEN_ROUTES = { '/api/errors': errors, '/api/health': health }
+const ROUTES = { ...OPEN_ROUTES, ...AI_ROUTES, ...ACCOUNT_ROUTES }
 
 function find(path) {
   if (ROUTES[path]) return { route: ROUTES[path], params: {} }

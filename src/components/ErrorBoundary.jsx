@@ -1,11 +1,16 @@
 // Lưới an toàn cuối cùng: một lỗi khi vẽ trang sẽ hiện thông báo thay vì để màn hình trắng.
 import { Component } from 'react'
+import { reportError } from '../lib/monitor.js'
 
 export default class ErrorBoundary extends Component {
   state = { failed: false }
 
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+
+  componentDidCatch(error) {
+    reportError(error)
   }
 
   // Sang trang khác thì thử hiển thị lại bình thường.

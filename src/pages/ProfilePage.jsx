@@ -123,8 +123,8 @@ export default function ProfilePage() {
               <h3 className="block-title"><Icon name="sliders" size={16} /> Tùy chọn luyện tập mặc định</h3>
               <span className="field-label">Ngôn ngữ phỏng vấn</span>
               <div className="chips">
-                <button className={`chip ${prefs.language === 'en' ? 'on' : ''}`} onClick={() => setPrefs((p) => ({ ...p, language: 'en' }))}>English</button>
-                <button className={`chip ${prefs.language === 'vi' ? 'on' : ''}`} onClick={() => setPrefs((p) => ({ ...p, language: 'vi' }))}>Tiếng Việt</button>
+                <button aria-pressed={prefs.language === 'en'} className={`chip ${prefs.language === 'en' ? 'on' : ''}`} onClick={() => setPrefs((p) => ({ ...p, language: 'en' }))}>English</button>
+                <button aria-pressed={prefs.language === 'vi'} className={`chip ${prefs.language === 'vi' ? 'on' : ''}`} onClick={() => setPrefs((p) => ({ ...p, language: 'vi' }))}>Tiếng Việt</button>
               </div>
               <label className="switch">
                 <input type="checkbox" checked={prefs.voice} disabled={!TTS_SUPPORTED} onChange={(e) => setPrefs((p) => ({ ...p, voice: e.target.checked }))} />
@@ -160,7 +160,7 @@ export default function ProfilePage() {
             <h3 className="block-title"><Icon name="monitor" size={16} /> Giao diện</h3>
             <div className="segmented">
               {THEMES.map(([k, label, icon]) => (
-                <button key={k} className={theme === k ? 'on' : ''} onClick={() => setTheme(k)}><Icon name={icon} size={16} /> {label}</button>
+                <button key={k} aria-pressed={theme === k} className={theme === k ? 'on' : ''} onClick={() => setTheme(k)}><Icon name={icon} size={16} /> {label}</button>
               ))}
             </div>
           </section>

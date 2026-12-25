@@ -352,6 +352,7 @@ PalSpeak/
 ├── .github/workflows/ci.yml   # Tự kiểm tra khi push lên main hoặc mở pull request
 ├── tests/                     # unit/ (logic) và e2e/ (giao diện trên trình duyệt)
 ├── scoring/                   # 40 câu trả lời mẫu và chỗ đặt điểm của người chấm (npm run scoring)
+├── public/_headers            # Tiêu đề bảo mật và chính sách nội dung (CSP) cho Cloudflare Pages
 ├── migrations/                # Cấu trúc cơ sở dữ liệu Cloudflare D1
 ├── wrangler.example.toml      # Mẫu cấu hình Cloudflare
 ├── docs/VAN-HANH.md           # Triển khai, sao lưu, xử lý sự cố
@@ -495,6 +496,9 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
+`npm run test:e2e` có quét trợ năng tự động (axe), luyện chỉ bằng bàn phím và bề ngang 320 px. `npm run preview` áp dụng thật chính sách nội dung trong `public/_headers`,
+nên khi thêm dịch vụ bên ngoài phải sửa file đó.
+
 Lệnh `playwright install` chỉ cần chạy lần đầu. `npm run scoring` so sánh điểm của app với điểm người chấm (xem `scoring/README.md`).
 
 ## 14. Phạm vi MVP
@@ -502,7 +506,9 @@ Lệnh `playwright install` chỉ cần chạy lần đầu. `npm run scoring` s
 **Có trong bản này:** 4 ngành (IT, Marketing, Tài chính – Kế toán, Kinh doanh) · Intern, Fresher · 12 doanh nghiệp mô phỏng · 3 chủ đề · 3 vai nhà tuyển dụng mỗi ngành ·
 phỏng vấn bằng văn bản hoặc giọng nói · câu hỏi đào sâu, giới hạn thời gian, tình huống thay đổi ·
 phản hồi 3 tiêu chí, chỉ rõ lỗi từng câu, câu trả lời mẫu tối ưu · điểm rèn luyện, cấp độ, huy hiệu, mở khóa ·
-lịch sử và biểu đồ tiến bộ · tài khoản mô phỏng · bảng điều khiển nhà trường bản xem trước · khảo sát sau buổi.
+lịch sử và biểu đồ tiến bộ · luyện nói tiếng Anh · khảo sát sau buổi · tài khoản demo trên trình duyệt.
+
+**Có, nhưng cần cấu hình máy chủ và chưa chạy với dịch vụ thật:** AI thật · đăng nhập Google và lịch sử trên máy chủ · lớp học và báo cáo nhà trường · giọng nói qua Cloudflare · chấm phát âm qua Azure.
 
 **Để sau MVP:** chấm phát âm cho câu trả lời tự do, ngữ điệu · thêm ngành (Nhân sự, Logistics, Du lịch – Khách sạn...) · cấp Junior/Senior ·
 bảng xếp hạng.

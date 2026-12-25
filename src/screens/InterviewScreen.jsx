@@ -312,8 +312,8 @@ export default function InterviewScreen({ setup, draft = null, onFinish, onExit 
                 <div className="caption-head">
                   <span className="caption-label">{KIND_LABEL[current.kind] || 'Câu hỏi'}</span>
                   {TTS_SUPPORTED && (
-                    <button className="listen" onClick={() => readAloud(current.text, currentIdx)} aria-label="Nghe lại câu hỏi">
-                      <SpeakerIcon /> {speakingIdx === currentIdx ? 'Đang đọc…' : 'Nghe lại'}
+                    <button className="listen" onClick={() => readAloud(current.text, currentIdx)}>
+                      <SpeakerIcon /> {speakingIdx === currentIdx ? 'Đang đọc…' : 'Nghe lại'}<span className="sr-only"> câu hỏi</span>
                     </button>
                   )}
                 </div>
@@ -414,8 +414,8 @@ export default function InterviewScreen({ setup, draft = null, onFinish, onExit 
                   {KIND_LABEL[m.kind] && <span className="msg-label">{KIND_LABEL[m.kind]}</span>}
                   <p>{m.text}</p>
                   {m.role === 'interviewer' && TTS_SUPPORTED && (
-                    <button className="listen" onClick={() => readAloud(m.text, i)} aria-label="Nghe lại câu này">
-                      <SpeakerIcon /> {speakingIdx === i ? 'Đang đọc…' : 'Nghe'}
+                    <button className="listen" onClick={() => readAloud(m.text, i)}>
+                      <SpeakerIcon /> {speakingIdx === i ? 'Đang đọc…' : 'Nghe'}<span className="sr-only"> lại câu này</span>
                     </button>
                   )}
                   {(m.spoken || m.timedOut) && (

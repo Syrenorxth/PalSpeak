@@ -1225,3 +1225,8 @@ body:has(.cv-fab) .toaster { bottom: 92px; }
 .shadow-list { padding-left: 20px; display: flex; flex-direction: column; gap: 14px; }
 .shadow-list li .tag { margin-top: 4px; }
 @media (max-width: 640px) { .speak-teaser { flex-wrap: wrap; } }
+
+/* Chấm phát âm trong bài nghe và nói lại */
+.pronunciation > * + * { margin-top: 10px; }
+.weak-words { display: grid; gap: 8px; margin: 10px 0; padding: 0; list-style: none; }
+.weak-words li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }

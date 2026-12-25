@@ -91,7 +91,7 @@ CREATE TABLE answers (
 CREATE TABLE consents (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL CHECK (kind IN ('terms', 'voice', 'school')),
+  kind TEXT NOT NULL CHECK (kind IN ('terms', 'voice', 'pronunciation', 'school')),
   version INTEGER NOT NULL,
   granted INTEGER NOT NULL,
   detail TEXT,

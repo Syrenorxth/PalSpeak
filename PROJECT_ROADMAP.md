@@ -16,7 +16,8 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 | 3: English speaking practice | Code complete on `feature/palspeak-remaining-phases`; real-microphone checks BLOCKED (need a person and devices) |
 | 4: real accounts and database | Code complete on the same branch; live Google and Cloudflare checks BLOCKED (need credentials) |
 | 5: real school dashboard | Done on the same branch |
-| 6–7 | In progress on the same branch, one final pull request |
+| 6: pronunciation evaluation | Code complete on the same branch; real Azure scoring BLOCKED (needs a key and speakers) |
+| 7 | In progress on the same branch, one final pull request |
 
 **Phase 2 acceptance**
 - [x] Every question has exactly one result, or the user sees a retry option
@@ -47,6 +48,13 @@ Changes from the plan: `functions/_middleware.js` was not needed, because every 
 - [x] PASS: a new school sees an empty state, not invented figures
 
 Decision to review: schools see each consenting student's name, session count and scores, because the dashboard's purpose is to find who needs help. The consent dialog says so. Survey results and pilot metrics are hidden below 5 students.
+
+**Phase 6 acceptance**
+- [ ] BLOCKED: clear and mispronounced samples ranked correctly with Vietnamese speakers (needs an Azure key and people)
+- [x] PASS: audio and scores are never stored, and refusing consent or a service failure blocks nothing else
+- [x] PASS (simulated scores): seconds per student are measured and capped. Defaults are 120 s a day per account and 570 s a day in total, which stays under the 5 free hours a month listed for Azure F0 on 25 December 2026. Confirm the current price before raising them.
+
+Scope: shadowing only. Free answers can follow once real scores have been checked.
 
 **Pending from Phase 1**
 - [ ] Cloudflare: set `AI_ACCESS_CODE` as a secret (AI mode stays off without it)

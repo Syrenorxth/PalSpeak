@@ -9,6 +9,7 @@ import { speak, stopSpeaking, TTS_SUPPORTED, TYPING_HINT, useDictation, useHoldS
 import AccessCode from '../components/AccessCode.jsx'
 import { Modal } from '../components/Feedback.jsx'
 import Icon, { MicIcon, SpeakerIcon } from '../components/Icons.jsx'
+import Pronunciation, { PRONUNCIATION_ON } from '../components/Pronunciation.jsx'
 import ShadowWords from '../components/ShadowWords.jsx'
 import VoiceConsent from '../components/VoiceConsent.jsx'
 
@@ -244,6 +245,9 @@ export default function SpeakingRoom({ setup, onFinish, onExit }) {
               {phase === 'evaluating' && <div className="status-line" role="status">Đang chuẩn bị nhận xét…</div>}
             </div>
           )}
+          {shadowing && PRONUNCIATION_ON && ['answering', 'checking'].includes(phase) && (
+            <Pronunciation key={lineNo} itemId={item.id} line={lineNo} onStart={() => dictation.stop(true)} />
+          )}
         </div>
 
         <aside className="room-side">
@@ -274,7 +278,7 @@ export default function SpeakingRoom({ setup, onFinish, onExit }) {
         </aside>
       </div>
 
-      <VoiceConsent dictation={dictation} />
+      <VoiceConsent open={dictation.needsConsent} onClose={() => dictation.setNeedsConsent(false)} onAgree={dictation.start} />
       <Modal
         open={confirmExit}
         title="Dừng buổi luyện nói?"

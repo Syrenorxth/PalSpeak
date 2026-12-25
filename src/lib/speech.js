@@ -3,7 +3,7 @@
 // - Đọc chữ thành tiếng: giọng của máy chủ cho tiếng Anh nếu đã cấu hình, không thì giọng của trình duyệt.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { postAudio, postForAudio, SPEECH } from './aiClient.js'
-import { hasVoiceConsent } from './consent.js'
+import { hasConsent } from './consent.js'
 import { RECORDING_SUPPORTED, startRecording } from './recorder.js'
 
 const Recognition = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null
@@ -217,7 +217,7 @@ export function useDictation(lang, onFinal) {
 
   const start = useCallback(async () => {
     if (!STT_SUPPORTED || recRef.current) return
-    if (SERVER_STT && !hasVoiceConsent()) { setNeedsConsent(true); return }
+    if (SERVER_STT && !hasConsent('voice')) { setNeedsConsent(true); return }
     markRef.current = Date.now()
     setError('')
     setListening(true)

@@ -14,7 +14,7 @@ const server = (port, outDir, env) => ({
   reuseExistingServer: false,
   timeout: 60_000,
   // Ghi đè .env của máy đang chạy để kiểm thử không bao giờ gọi AI thật.
-  env: { AI_API_KEY: '', AI_PROVIDER: '', AI_ENABLED: 'false', AI_ACCESS_CODE: '', CLOUDFLARE_ACCOUNT_ID: '', CLOUDFLARE_API_TOKEN: '', SPEECH_PROVIDER: '', SPEECH_ENABLED: '', ACCOUNTS_ENABLED: '', AUTH_PROVIDER: '', GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', LOCAL_DB: '', ...env }
+  env: { AI_API_KEY: '', AI_PROVIDER: '', AI_ENABLED: 'false', AI_ACCESS_CODE: '', CLOUDFLARE_ACCOUNT_ID: '', CLOUDFLARE_API_TOKEN: '', SPEECH_PROVIDER: '', SPEECH_ENABLED: '', AZURE_SPEECH_KEY: '', AZURE_SPEECH_RESOURCE: '', PRONUNCIATION_PROVIDER: '', PRONUNCIATION_ENABLED: '', ACCOUNTS_ENABLED: '', AUTH_PROVIDER: '', GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', LOCAL_DB: '', ...env }
 })
 
 export default defineConfig({
@@ -41,7 +41,7 @@ export default defineConfig({
   webServer: [
     server(PORT, 'dist'),
     server(AI_PORT, 'dist-ai', { AI_ENABLED: 'true' }),
-    server(SIM_PORT, 'dist-sim', { AI_PROVIDER: 'simulated', SPEECH_PROVIDER: 'simulated' }),
+    server(SIM_PORT, 'dist-sim', { AI_PROVIDER: 'simulated', SPEECH_PROVIDER: 'simulated', PRONUNCIATION_PROVIDER: 'simulated' }),
     server(ACC_PORT, 'dist-cloud', { AUTH_PROVIDER: 'simulated', LOCAL_DB: ':memory:', AI_LIMIT_PER_MINUTE: '1000' })
   ]
 })

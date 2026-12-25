@@ -17,6 +17,12 @@ Khi đã bật tài khoản, người đăng nhập dùng AI theo hạn mức ri
 **Chạy thử trên máy, không cần Google:** đặt trong `.env` hai dòng `AUTH_PROVIDER=simulated` và `LOCAL_DB=.wrangler/palspeak.sqlite` (tạo sẵn thư mục `.wrangler`), cần Node 22.13 trở lên.
 Kiểu đăng nhập này bị khóa trên máy chủ thật.
 
+### Chấm phát âm (tùy chọn)
+
+Tạo tài nguyên **Speech** trên Azure (gói F0 miễn phí trước), đặt `AZURE_SPEECH_KEY` (Secret), `AZURE_SPEECH_RESOURCE`, `PRONUNCIATION_ENABLED=true`.
+Trước khi cho sinh viên dùng: nhờ ít nhất 5 người Việt đọc mỗi câu hai lần, một lần rõ và một lần cố ý sai, kiểm tra bản rõ luôn có điểm cao hơn. **Việc này chưa làm.**
+Chi phí mỗi sinh viên: `SELECT user_id, SUM(amount) FROM ai_usage WHERE kind = 'assess' GROUP BY user_id` cho ra số giây, nhân với đơn giá trên trang của Azure.
+
 ## 2. Duyệt nhà trường
 
 Không ai tự đăng ký được tài khoản nhà trường. Khi đã xác minh người phụ trách (ví dụ gọi lại số điện thoại công khai của trường):

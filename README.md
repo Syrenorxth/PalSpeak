@@ -364,7 +364,7 @@ PalSpeak/
 │   ├── api/speaking/          # Luyện nói: reply.js (người đối thoại), evaluate.js (nhận xét)
 │   ├── api/auth/, me/, sessions/ # Đăng nhập Google, hồ sơ, tải và xóa dữ liệu, buổi luyện
 │   ├── api/school/            # Số liệu nhà trường, lớp và mã mời, vào và rời lớp
-│   ├── api/speech/            # transcribe.js (nói thành chữ), synthesize.js (đọc thành tiếng)
+│   ├── api/speech/            # transcribe.js (nói thành chữ), synthesize.js (đọc thành tiếng), assess.js (chấm phát âm)
 │   └── _lib/
 │       ├── guard.js           # Kiểm tra mã truy cập, nguồn gọi, giới hạn lượt gọi
 │       ├── users.js           # Phiên đăng nhập, tài khoản, hồ sơ
@@ -375,6 +375,7 @@ PalSpeak/
 │       ├── provider.js        # Gọi AI, kiểm tra kết quả, tự gọi lại một lần
 │       ├── simulated.js       # AI mô phỏng
 │       ├── speech.js          # Dịch vụ giọng nói Cloudflare Workers AI
+│       ├── pronunciation.js   # Chấm phát âm qua Azure Speech
 │       ├── speaking.js        # Kiểm tra dữ liệu buổi luyện nói
 │       ├── prompts.js         # Toàn bộ lời nhắc cho AI
 │       ├── interview.js       # Kiểm tra dữ liệu gửi lên, xác định đang ở câu nào
@@ -503,7 +504,7 @@ phỏng vấn bằng văn bản hoặc giọng nói · câu hỏi đào sâu, gi
 phản hồi 3 tiêu chí, chỉ rõ lỗi từng câu, câu trả lời mẫu tối ưu · điểm rèn luyện, cấp độ, huy hiệu, mở khóa ·
 lịch sử và biểu đồ tiến bộ · tài khoản mô phỏng · bảng điều khiển nhà trường bản xem trước · khảo sát sau buổi.
 
-**Để sau MVP:** đánh giá phát âm và ngữ điệu · thêm ngành (Nhân sự, Logistics, Du lịch – Khách sạn...) · cấp Junior/Senior ·
+**Để sau MVP:** chấm phát âm cho câu trả lời tự do, ngữ điệu · thêm ngành (Nhân sự, Logistics, Du lịch – Khách sạn...) · cấp Junior/Senior ·
 bảng xếp hạng.
 
 ---

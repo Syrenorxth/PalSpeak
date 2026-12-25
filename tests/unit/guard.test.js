@@ -102,7 +102,7 @@ it('đếm bằng D1: tự tạo bảng, giữ số đếm khi máy chủ khởi
 })
 
 it('mọi API đều đi qua lớp bảo vệ', async () => {
-  const e = { ...env, CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'token' }
+  const e = { ...env, AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_RESOURCE: 'r', CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'token' }
   for (const path of Object.keys(routes)) {
     await refused(await call(ok, { e, path, code: 'sai' }), 401, 'access')
     await refused(await call(ok, { e, path, origin: 'https://evil.example' }), 403, 'origin')

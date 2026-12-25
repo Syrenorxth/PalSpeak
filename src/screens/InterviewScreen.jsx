@@ -435,7 +435,7 @@ export default function InterviewScreen({ setup, draft = null, onFinish, onExit 
         </aside>
       </div>
 
-      <VoiceConsent dictation={dictation} />
+      <VoiceConsent open={dictation.needsConsent} onClose={() => dictation.setNeedsConsent(false)} onAgree={dictation.start} />
       <Modal
         open={confirmExit}
         title="Dừng buổi phỏng vấn?"

@@ -176,6 +176,16 @@ describe('số liệu', () => {
   })
 })
 
+it('chấm phát âm: đo số giây của từng sinh viên và dừng ở trần riêng', async () => {
+  const { encodeWav } = await import('../../src/lib/recorder.js')
+  const { SHADOWING } = await import('../../src/data/speaking.js')
+  const an = await signUp(server, 'an', { env: { PRONUNCIATION_PROVIDER: 'simulated', PRONUNCIATION_USER_SECONDS_PER_DAY: '5' } })
+  const send = () => an.audio('/api/speech/assess', { itemId: SHADOWING[0].id, line: 0 }, encodeWav(new Float32Array(16_000 * 3)))
+  expect((await send()).status).toBe(200)
+  expect((await send()).status).toBe(429)
+  expect((await an.api('GET', '/api/me/export')).body.usage).toMatchObject([{ kind: 'assess', amount: 6 }])
+})
+
 it('CSV: tên giống công thức không chạy được trong Excel, số giữ nguyên', () => {
   const csv = toCsv([['=HYPERLINK("http://x")', '+1', '-2', '@SUM(A1)', '\t=1', ' =1', -5, 'Nguyễn An', '–']])
   expect(csv).toBe('\uFEFF"\'=HYPERLINK(""http://x"")","\'+1","\'-2","\'@SUM(A1)","\'\t=1","\' =1","-5","Nguyễn An","–"')

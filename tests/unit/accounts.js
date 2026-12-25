@@ -21,8 +21,12 @@ export function device(server, more = {}, jar = new Map()) {
     }
     return res
   }
+  const audio = (path, params, blob) => server.handleApi(new Request(`${ORIGIN}${path}`, {
+    method: 'POST', body: blob, headers: { Origin: ORIGIN, Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; '), 'X-Params': encodeURIComponent(JSON.stringify(params)) }
+  }), env)
   return {
     raw,
+    audio,
     api: async (...args) => { const res = await raw(...args); return { status: res.status, body: await res.json().catch(() => null) } },
     copy: () => device(server, more, new Map(jar))
   }

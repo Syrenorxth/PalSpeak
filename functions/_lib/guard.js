@@ -25,13 +25,16 @@ export const LIMITS = {
 const QUOTAS = {
   ai: ['AI_LIMIT_PER_DAY', LIMITS.perDay, 'Hôm nay hệ thống đã dùng hết lượt AI. Bạn có thể tiếp tục ở chế độ demo.'],
   stt: ['SPEECH_STT_SECONDS_PER_DAY', 7200, 'Hôm nay hệ thống đã dùng hết lượt nhận diện giọng nói. Bạn vẫn luyện được bằng cách gõ.'],
-  tts: ['SPEECH_TTS_CHARS_PER_DAY', 3000, 'Hôm nay hệ thống đã dùng hết lượt đọc thành tiếng.']
+  tts: ['SPEECH_TTS_CHARS_PER_DAY', 3000, 'Hôm nay hệ thống đã dùng hết lượt đọc thành tiếng.'],
+  // 570 giây/ngày giữ cả tháng dưới 5 giờ của gói miễn phí Azure F0.
+  assess: ['PRONUNCIATION_SECONDS_PER_DAY', 570, 'Hôm nay hệ thống đã dùng hết lượt chấm phát âm.']
 }
 // Trần mỗi ngày của một tài khoản đăng nhập, thay cho mã truy cập dùng chung.
 const USER_QUOTAS = {
   ai: ['AI_USER_LIMIT_PER_DAY', 80, 'Hôm nay bạn đã dùng hết lượt AI. Bạn có thể tiếp tục ở chế độ demo.'],
   stt: ['SPEECH_USER_STT_SECONDS_PER_DAY', 900, 'Hôm nay bạn đã dùng hết lượt nhận diện giọng nói. Bạn vẫn luyện được bằng cách gõ.'],
-  tts: ['SPEECH_USER_TTS_CHARS_PER_DAY', 1500, 'Hôm nay bạn đã dùng hết lượt đọc thành tiếng.']
+  tts: ['SPEECH_USER_TTS_CHARS_PER_DAY', 1500, 'Hôm nay bạn đã dùng hết lượt đọc thành tiếng.'],
+  assess: ['PRONUNCIATION_USER_SECONDS_PER_DAY', 120, 'Hôm nay bạn đã dùng hết lượt chấm phát âm.']
 }
 const MINUTE = 60_000
 const DAY = 86_400_000

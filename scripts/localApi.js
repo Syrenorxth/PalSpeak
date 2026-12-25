@@ -7,6 +7,7 @@ import * as speakingReply from '../functions/api/speaking/reply.js'
 import * as speakingEvaluate from '../functions/api/speaking/evaluate.js'
 import * as transcribe from '../functions/api/speech/transcribe.js'
 import * as synthesize from '../functions/api/speech/synthesize.js'
+import * as assess from '../functions/api/speech/assess.js'
 import * as google from '../functions/api/auth/google.js'
 import * as callback from '../functions/api/auth/callback.js'
 import * as logout from '../functions/api/auth/logout.js'
@@ -29,7 +30,8 @@ export const AI_ROUTES = {
   '/api/speaking/reply': speakingReply,
   '/api/speaking/evaluate': speakingEvaluate,
   '/api/speech/transcribe': transcribe,
-  '/api/speech/synthesize': synthesize
+  '/api/speech/synthesize': synthesize,
+  '/api/speech/assess': assess
 }
 // Các API tài khoản, đều phải qua account() trong _lib/users.js.
 export const ACCOUNT_ROUTES = {

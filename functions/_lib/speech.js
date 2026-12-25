@@ -9,6 +9,7 @@
 //   SPEECH_ENABLED          "true" lúc build trên Cloudflare, khi token để dạng Secret nên bước build không thấy
 // Âm thanh chỉ nằm trong bộ nhớ khi xử lý yêu cầu, không được lưu hay ghi log.
 import { ApiError } from './errors.js'
+import { pronunciationOn } from './pronunciation.js'
 
 const DEFAULTS = { stt: '@cf/openai/whisper-large-v3-turbo', tts: '@cf/deepgram/aura-2-en' }
 const TIMEOUT = 60_000
@@ -20,7 +21,7 @@ export const SIMULATED_TRANSCRIPT = 'This is a simulated transcript, not your re
 export function speechFeatures(env) {
   const cloudflare = Boolean(env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN) || env.SPEECH_ENABLED === 'true'
   const simulated = env.SPEECH_PROVIDER === 'simulated'
-  return { stt: cloudflare || simulated, tts: cloudflare && !simulated, assess: false }
+  return { stt: cloudflare || simulated, tts: cloudflare && !simulated, assess: pronunciationOn(env) }
 }
 
 // Đọc phần đầu file WAV. Chỉ nhận PCM 16 bit, 16 kHz, một kênh (src/lib/recorder.js luôn ghi như vậy).

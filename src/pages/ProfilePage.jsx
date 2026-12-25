@@ -14,9 +14,10 @@ import { DEFAULT_PREFS } from '../services/auth.js'
 import { CAREERS, DEFAULT_CAREER } from '../data/content.js'
 import { resetProgress } from '../lib/progress.js'
 import { STT_SUPPORTED, TTS_SUPPORTED } from '../lib/speech.js'
-import { hasVoiceConsent, setVoiceConsent } from '../lib/consent.js'
+import { hasConsent, setConsent } from '../lib/consent.js'
 import { fmtDate, downloadFile } from '../lib/format.js'
 
+const CONSENT_NAMES = { voice: 'nhận diện giọng nói', pronunciation: 'chấm phát âm' }
 const THEMES = [['light', 'Sáng', 'sun'], ['dark', 'Tối', 'moon'], ['system', 'Theo hệ thống', 'monitor']]
 
 export default function ProfilePage() {
@@ -38,7 +39,7 @@ export default function ProfilePage() {
   const [prefs, setPrefs] = useState({ ...DEFAULT_PREFS, ...user.prefs })
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(null)
-  const [voiceOk, setVoiceOk] = useState(hasVoiceConsent)
+  const [agreed, setAgreed] = useState(() => Object.keys(CONSENT_NAMES).filter(hasConsent))
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
   const save = async (patch, msg) => {
@@ -136,12 +137,12 @@ export default function ProfilePage() {
               <p className="muted small">
                 Trình duyệt: đọc thành tiếng {TTS_SUPPORTED ? 'được hỗ trợ' : 'không hỗ trợ'} · trả lời bằng micro {STT_SUPPORTED ? 'được hỗ trợ' : 'cần Chrome hoặc Edge'}.
               </p>
-              {voiceOk && (
-                <p className="muted small">
-                  Bạn đã đồng ý gửi bản ghi âm lên máy chủ để nhận diện giọng nói.{' '}
-                  <button className="link-btn" onClick={() => { setVoiceConsent(false); sync({ type: 'consent', kind: 'voice', granted: false }); setVoiceOk(false); toast('Đã rút lại đồng ý ghi âm.') }}>Rút lại đồng ý</button>
+              {agreed.map((kind) => (
+                <p key={kind} className="muted small">
+                  Bạn đã đồng ý gửi bản ghi âm lên máy chủ để {CONSENT_NAMES[kind]}.{' '}
+                  <button className="link-btn" onClick={() => { setConsent(kind, false); sync({ type: 'consent', kind, granted: false }); setAgreed((a) => a.filter((k) => k !== kind)); toast('Đã rút lại đồng ý ghi âm.') }}>Rút lại đồng ý</button>
                 </p>
-              )}
+              ))}
               <button className="btn btn-primary small" disabled={busy} onClick={() => save({ prefs }, 'Đã lưu tùy chọn luyện tập.')}>Lưu tùy chọn</button>
             </section>
           )}

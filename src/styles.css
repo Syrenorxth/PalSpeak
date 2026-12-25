@@ -1248,3 +1248,10 @@ body:has(.cv-fab) .toaster { bottom: 92px; }
 details.setup-options:not([open]) { display: block; }
 .setup-options > summary { cursor: pointer; font-weight: 600; padding: 8px 2px; }
 p a:not(.btn) { text-decoration: underline; }
+/* Phông chữ dự phòng (Linux, Android) rộng hơn: nút được xuống dòng, đầu trang thu gọn lại thay vì tràn ngang. */
+@media (max-width: 480px) {
+  .btn { white-space: normal; }
+  .public-header .public-inner { gap: 10px; padding: 0 14px; }
+  .public-actions { min-width: 0; gap: 8px; }
+  .public-actions .btn { padding-inline: 10px; font-size: 13px; line-height: 1.2; }
+}

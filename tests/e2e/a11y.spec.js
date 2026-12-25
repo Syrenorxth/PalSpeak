@@ -124,13 +124,19 @@ test('mất mạng giữa chừng: báo rõ, vẫn chuyển trang và luyện đ
   await expect(page.getByText('Đang mất mạng.')).toHaveCount(0)
 })
 
-test('không tràn ngang ở bề ngang 320 px', async ({ page }) => {
+// Lần hai giãn chữ ra để giống máy có phông rộng hơn (Linux, Android); phông trên mỗi máy mỗi khác.
+for (const spacing of ['0', '0.12em']) test(`không tràn ngang ở bề ngang 320 px (giãn chữ ${spacing})`, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   const wide = []
   const check = async (path) => {
     await expect(page.locator('h1').first()).toBeAttached()
     await expect(page.locator('.crash'), `${path} bị lỗi`).toHaveCount(0)
-    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    const over = await page.evaluate((s) => {
+      const sheet = new CSSStyleSheet()
+      sheet.replaceSync(`* { letter-spacing: ${s} !important }`) // nút bấm không thừa hưởng từ body
+      document.adoptedStyleSheets = [sheet]
+      return document.documentElement.scrollWidth - window.innerWidth
+    }, spacing)
     if (over > 0) wide.push(`${path}: ${over}px`)
   }
   for (const path of ['', 'login', 'register', 'terms']) { await page.goto(`#/${path}`); await check(path) }

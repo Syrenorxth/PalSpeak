@@ -14,10 +14,11 @@ import { awardBadges } from '../lib/achievements.js'
 import { recordSpeaking } from '../lib/progress.js'
 import { fmtDateTime } from '../lib/format.js'
 import { DEFAULT_PREFS } from '../services/auth.js'
+import { rememberEntry } from '../services/remote.js'
 import { newId } from '../services/storage.js'
 
-export default function SpeakingPage({ id, query }) {
-  const { user, progress, setProgress, toast } = useApp()
+export default function SpeakingPage({ id, entry, query }) {
+  const { user, progress, setProgress, sync, toast } = useApp()
   const [level, setLevel] = useState(() => (isLevel(query.level) ? query.level : progress.speaking[0]?.level || 'a2'))
   // Từ trang nhận xét, "Luyện lại" mở thẳng bài đó.
   const [setup, setSetup] = useState(() => {
@@ -31,7 +32,6 @@ export default function SpeakingPage({ id, query }) {
   const start = (activity, item) => { setSetup(setupOf(activity, item, level)); window.scrollTo(0, 0) }
 
   if (id) {
-    const entry = progress.speaking.find((h) => h.id === id)
     if (!entry) {
       return (
         <AppShell title="Không tìm thấy buổi luyện nói">
@@ -47,12 +47,16 @@ export default function SpeakingPage({ id, query }) {
   }
 
   if (setup) {
-    const finish = ({ turns, result }) => {
-      const entry = { id: newId(), activity: setup.activity, itemId: setup.item.id, level: setup.level, turns, result }
-      const { progress: next, newly } = awardBadges(recordSpeaking(progress, entry))
+    const finish = ({ turns, result, evaluation }) => {
+      const done = { id: newId(), activity: setup.activity, itemId: setup.item.id, level: setup.level, turns, result }
+      if (user.remote) {
+        rememberEntry({ at: new Date().toISOString(), ...done })
+        sync({ type: 'session', body: { id: done.id, at: new Date().toISOString(), kind: 'speaking', activity: done.activity, itemId: done.itemId, level: done.level, turns, evaluation } })
+      }
+      const { progress: next, newly } = awardBadges(recordSpeaking(progress, done))
       setProgress(next)
       newly.forEach((b) => toast(`Huy hiệu mới: ${b.name}`, 'badge'))
-      navigate(`/speaking/${entry.id}`)
+      navigate(`/speaking/${done.id}`)
     }
     return (
       <AppShell title="Luyện nói tiếng Anh" focus>

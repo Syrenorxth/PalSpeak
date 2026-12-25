@@ -161,7 +161,7 @@ export default function HistoryPage({ tab }) {
             <tbody>
               {rows.map((h) => (
                 <tr key={h.id || h.at}>
-                  <td>{fmtDateTime(h.at)}{h.sample && <span className="tag inline">Mẫu</span>}</td>
+                  <td>{fmtDateTime(h.at)}{h.sample && <span className="tag inline">Mẫu</span>}{h.imported && <span className="tag inline">Đã nhập</span>}</td>
                   <td>{sessionLabel(h).company}<small className="block muted">{h.position} · {modeOf(h.mode).name}</small></td>
                   <td>{sessionLabel(h).topic}</td>
                   <td>{PERSONAS[h.personaId]?.name}</td>

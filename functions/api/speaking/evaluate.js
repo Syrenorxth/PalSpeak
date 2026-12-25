@@ -5,16 +5,17 @@ import { cleanList, cleanText, hasPhrase, tokensOf } from '../../../src/lib/text
 import { guarded } from '../../_lib/guard.js'
 import { speakingEvaluatePrompt } from '../../_lib/prompts.js'
 import { askJson } from '../../_lib/provider.js'
+import { giveReceipt } from '../../_lib/store.js'
 import { readSpeaking } from '../../_lib/speaking.js'
 
 const plain = (text) => tokensOf(text).join(' ')
 const list = (v) => (Array.isArray(v) ? v : [])
 
-export const onRequestPost = guarded(({ input, provider }) => {
+export const onRequestPost = guarded(async ({ input, provider, user, env }) => {
   const talk = readSpeaking(input, ['topic', 'roleplay', 'free'])
   const said = talk.turns.filter((t) => t.who === 'me').map((t) => t.text).join('\n')
   const heard = ` ${plain(said)} `
-  return askJson(
+  const result = await askJson(
     provider,
     () => ({ task: 'speakingEvaluate', ...speakingEvaluatePrompt(talk), data: talk }),
     (data) => {
@@ -39,4 +40,6 @@ export const onRequestPost = guarded(({ input, provider }) => {
     },
     'AI nhận xét sai định dạng hai lần liên tiếp. Hãy thử lại.'
   )
+  await giveReceipt(env, user, { activity: input.activity, itemId: input.itemId, level: input.level }, input.turns, { ...result, simulated: provider.simulated })
+  return result
 })

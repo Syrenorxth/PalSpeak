@@ -107,7 +107,7 @@ export default function InterviewScreen({ setup, draft = null, onFinish, onExit 
         abortRef.current.abort() // xong buổi: không lưu nháp thêm nữa
         stopSpeaking()
         removeDraft(user.id)
-        onFinish(result)
+        onFinish(result, engine.record())
         return
       }
       const { done, messages: next } = step.name === 'start'

@@ -96,8 +96,8 @@ function MatchBar({ value }) {
   )
 }
 
-export default function CvInterviewPage({ from, resume: wantsResume }) {
-  const { user, progress, toast } = useApp()
+export default function CvInterviewPage({ source, resume: wantsResume }) {
+  const { user, toast } = useApp()
   const prefs = { ...DEFAULT_PREFS, ...user.prefs }
   const setupOf = (a) => {
     const career = careerById(a.careerId)
@@ -113,8 +113,8 @@ export default function CvInterviewPage({ from, resume: wantsResume }) {
     }
   }
   const session = useInterviewSession({ wantsResume: Boolean(wantsResume), accepts: isCvDraft })
-  // Mở lại từ lịch sử (?from=<id>): dùng lại kết quả quét đã lưu, vào thẳng bước kiểm tra.
-  const saved = session.draft?.setup.custom || progress.history.find((h) => h.id === from && h.custom)?.custom
+  // Mở lại từ lịch sử (?from=<id>, App tải sẵn buổi đó vào source): dùng lại kết quả quét đã lưu, vào thẳng bước kiểm tra.
+  const saved = session.draft?.setup.custom || source?.custom
   const [screen, setScreen] = useState(session.draft ? 'interview' : saved ? 'review' : 'input')
   const [cv, setCv] = useState(saved?.cvText || '')
   const [jd, setJd] = useState(saved?.jdText || '')
@@ -160,7 +160,7 @@ export default function CvInterviewPage({ from, resume: wantsResume }) {
   }
 
   // Lưu vào lịch sử và cộng điểm rèn luyện giống buổi luyện theo lộ trình.
-  const finish = (evaluation) => {
+  const finish = (evaluation, record) => {
     const a = setup.custom
     session.finish(evaluation, {
       kind: 'cv',
@@ -168,7 +168,7 @@ export default function CvInterviewPage({ from, resume: wantsResume }) {
       // Chỉ giữ kết quả quét và câu hỏi để phỏng vấn lại, không lưu nội dung CV/JD
       custom: { ...a, cvText: '', jdText: '' },
       careerId: setup.careerId
-    })
+    }, record)
     go('feedback')
   }
 
@@ -189,7 +189,7 @@ export default function CvInterviewPage({ from, resume: wantsResume }) {
                 <Icon name="shield" size={14} /> {AI_ENABLED
                   ? 'Nội dung CV và JD được gửi tới nhà cung cấp AI (OpenAI hoặc Google Gemini) để phân tích. '
                   : 'Ở chế độ demo, CV và JD chỉ được xử lý trên trình duyệt này. '}
-                PalSpeak không lưu toàn văn CV/JD, nhưng giữ kết quả quét, bản tóm tắt và câu hỏi trong lịch sử trên trình duyệt này. Nên xóa số điện thoại, địa chỉ và giấy tờ cá nhân trước khi gửi. <Link to="/terms">Xem quyền riêng tư</Link>
+                PalSpeak không lưu toàn văn CV/JD, nhưng giữ kết quả quét, bản tóm tắt và câu hỏi trong lịch sử {user.remote ? 'của tài khoản trên máy chủ' : 'trên trình duyệt này'}. Nên xóa số điện thoại, địa chỉ và giấy tờ cá nhân trước khi gửi. <Link to="/terms">Xem quyền riêng tư</Link>
               </p>
             </div>
           </div>

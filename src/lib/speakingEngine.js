@@ -26,14 +26,15 @@ export async function partnerReply(setup, turns, signal) {
   return { text, done: data.done === true, mode: data.simulated === true ? 'simulated' : 'ai' }
 }
 
-// Nhận xét cả buổi. Nghe và nói lại luôn so sánh bằng quy tắc vì đã có câu gốc.
+// Nhận xét cả buổi: { result, evaluation }. evaluation là nguyên văn kết quả của máy chủ, cần khi lưu buổi luyện vào tài khoản.
+// Nghe và nói lại luôn so sánh bằng quy tắc vì đã có câu gốc.
 export async function evaluateSpeaking(setup, turns, signal) {
   const { activity, item, mode } = setup
   const local = analyzeSpeaking({ activity, item, turns })
-  if (mode !== 'ai' || activity === 'shadowing') return local
+  if (mode !== 'ai' || activity === 'shadowing') return { result: local }
   const data = await postApi('speaking/evaluate', requestOf(setup, turns), signal)
   const list = (v) => (Array.isArray(v) ? v : [])
-  return {
+  const result = {
     ...local,
     grammar: list(data.grammar).map((g) => ({ text: cleanText(g?.text), issue: cleanText(g?.issue), fix: cleanText(g?.fix) })).filter((g) => g.text && g.issue),
     vocabulary: { ...local.vocabulary, repeated: list(data.vocabulary).map((v) => ({ word: cleanText(v?.word), suggest: cleanText(v?.suggest) })).filter((v) => v.word && v.suggest) },
@@ -42,4 +43,5 @@ export async function evaluateSpeaking(setup, turns, signal) {
     sample: cleanText(data.sample),
     scoring: { ...local.scoring, engine: data.simulated === true ? 'simulated' : 'ai' }
   }
+  return { result, evaluation: data }
 }

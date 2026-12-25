@@ -57,8 +57,12 @@ export function AppShell({ title, subtitle, actions, focus = false, children }) 
   // Rời trang cần đăng nhập trước, rồi mới xóa phiên (tránh bị chuyển sang trang đăng nhập).
   const doLogout = async () => {
     navigate('/')
-    await logout()
-    toast('Bạn đã đăng xuất.')
+    try {
+      await logout()
+      toast('Bạn đã đăng xuất.')
+    } catch (e) {
+      toast(`Chưa đăng xuất được. ${e.message}`, 'warn')
+    }
   }
 
   return (

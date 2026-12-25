@@ -7,7 +7,8 @@ Sinh viên chọn ngành (**IT, Marketing, Tài chính – Kế toán, Kinh doan
 (gõ phím hoặc nói qua micro). Cuối buổi, PalSpeak chấm theo 3 tiêu chí, chỉ rõ câu nào nói chưa tốt và đưa câu trả lời mẫu.
 
 > Đây là bản **"giống hoàn chỉnh"**: có đủ các trang của một sản phẩm thật (trang chủ, đăng nhập, tổng quan, lịch sử,
-> trang nhà trường...), nhưng **chưa có máy chủ**. Tài khoản và tiến độ được lưu ngay trên trình duyệt của từng máy.
+> trang nhà trường...), chạy được ngay **không cần máy chủ**: tài khoản và tiến độ lưu trên trình duyệt của từng máy.
+> Khi triển khai có thể bật thêm tài khoản Google lưu trên máy chủ, xem [docs/VAN-HANH.md](docs/VAN-HANH.md).
 
 ---
 
@@ -301,6 +302,12 @@ buổi luyện nói đầu tiên, thử ba hoạt động luyện nói. Chuỗi 
 
 ## 10. Dữ liệu được lưu ở đâu
 
+**Khi bản triển khai bật đăng nhập Google:** hồ sơ, câu trả lời dạng chữ, điểm và nhận xét của tài khoản Google nằm trên Cloudflare D1, xem được trên mọi thiết bị,
+tải về hoặc xóa được trong **Hồ sơ & cài đặt**. Máy chủ tự tính điểm. Mất mạng thì buổi vừa luyện được giữ trên trình duyệt và tự gửi lại.
+Tài khoản demo không bao giờ gửi dữ liệu luyện tập vào cơ sở dữ liệu.
+
+**Mặc định (chưa bật) và với tài khoản demo:**
+
 - Tài khoản, hồ sơ, tiến độ, lịch sử được lưu trong **localStorage của trình duyệt**, riêng cho từng tài khoản.
   Không gửi lên máy chủ nào của PalSpeak.
 - Mỗi máy, mỗi trình duyệt là một kho riêng: tiến độ trên máy A không có trên máy B.
@@ -345,14 +352,23 @@ PalSpeak/
 ├── .github/workflows/ci.yml   # Tự kiểm tra khi push lên main hoặc mở pull request
 ├── tests/                     # unit/ (logic) và e2e/ (giao diện trên trình duyệt)
 ├── scoring/                   # 40 câu trả lời mẫu và chỗ đặt điểm của người chấm (npm run scoring)
+├── migrations/                # Cấu trúc cơ sở dữ liệu Cloudflare D1
+├── wrangler.example.toml      # Mẫu cấu hình Cloudflare
+├── docs/VAN-HANH.md           # Triển khai, sao lưu, xử lý sự cố
+├── scripts/localApi.js, localDb.js # Chạy API và cơ sở dữ liệu trên máy
 ├── scripts/scoring.js         # So sánh điểm của app với điểm của người chấm
 ├── functions/                 # Máy chủ, chạy trên Cloudflare
 │   ├── api/interview/         # reply.js: lượt nói tiếp theo; evaluate.js: chấm điểm cả buổi
 │   ├── api/cv/analyze.js      # Quét CV và JD
 │   ├── api/speaking/          # Luyện nói: reply.js (người đối thoại), evaluate.js (nhận xét)
+│   ├── api/auth/, me/, sessions/ # Đăng nhập Google, hồ sơ, tải và xóa dữ liệu, buổi luyện
 │   ├── api/speech/            # transcribe.js (nói thành chữ), synthesize.js (đọc thành tiếng)
 │   └── _lib/
 │       ├── guard.js           # Kiểm tra mã truy cập, nguồn gọi, giới hạn lượt gọi
+│       ├── users.js           # Phiên đăng nhập, tài khoản, hồ sơ
+│       ├── store.js           # Lưu buổi luyện, tự tính điểm và tiến độ
+│       ├── google.js          # Đăng nhập Google
+│       ├── http.js            # Đọc yêu cầu, trả JSON, chống giả mạo yêu cầu
 │       ├── provider.js        # Gọi AI, kiểm tra kết quả, tự gọi lại một lần
 │       ├── simulated.js       # AI mô phỏng
 │       ├── speech.js          # Dịch vụ giọng nói Cloudflare Workers AI
@@ -367,7 +383,8 @@ PalSpeak/
     ├── styles.css             # Toàn bộ giao diện; biến màu ở đầu file
     ├── context/
     │   └── AppContext.jsx     # Tài khoản, tiến độ, giao diện sáng/tối, thông báo
-    ├── services/              # TẦNG GIẢ LẬP MÁY CHỦ – sau này thay bằng gọi API
+    ├── services/              # Lưu trên trình duyệt, và remote.js cho tài khoản trên máy chủ
+    │   ├── remote.js          # Tài khoản trên máy chủ: hàng đợi gửi, tải chi tiết, nhập lịch sử cũ
     │   ├── auth.js            # Đăng ký, đăng nhập, tài khoản demo
     │   ├── drafts.js          # Bản nháp của buổi phỏng vấn đang dở
     │   ├── demoSeed.js        # 4 buổi luyện mẫu cho tài khoản sinh viên demo
@@ -430,13 +447,7 @@ PalSpeak/
 
 **Đổi màu giao diện:** sửa biến `--brand` (tím), `--accent` (cam) và các biến khác ở đầu `src/styles.css`.
 
-**Khi làm bản hoàn chỉnh có máy chủ:**
-
-- Thay các hàm trong `src/services/` (đang đọc/ghi localStorage) bằng lời gọi API. Các hàm đã trả về Promise nên giao diện gần như không phải sửa.
-- `loadProgress` / `saveProgress` trong `src/lib/progress.js` cũng chuyển sang API.
-- Xác thực và băm mật khẩu phải làm ở máy chủ (bản này chỉ mô phỏng).
-- `services/schoolData.js` đang sinh dữ liệu mẫu; bản thật lấy sinh viên theo mã lớp từ máy chủ.
-- Khi cần database thật, dùng **Cloudflare D1** (cùng nền tảng với hosting) để toàn bộ web vẫn nằm một chỗ.
+**Bật tài khoản thật, sao lưu, phát hành:** xem [docs/VAN-HANH.md](docs/VAN-HANH.md).
 
 **Đưa lên mạng bằng Cloudflare Pages (một nơi cho cả web, gói miễn phí):**
 
@@ -490,7 +501,7 @@ phản hồi 3 tiêu chí, chỉ rõ lỗi từng câu, câu trả lời mẫu t
 lịch sử và biểu đồ tiến bộ · tài khoản mô phỏng · bảng điều khiển nhà trường bản xem trước · khảo sát sau buổi.
 
 **Để sau MVP:** đánh giá phát âm và ngữ điệu · thêm ngành (Nhân sự, Logistics, Du lịch – Khách sạn...) · cấp Junior/Senior ·
-máy chủ và đăng nhập thật (Cloudflare D1) · dữ liệu nhà trường thật · bảng xếp hạng.
+dữ liệu nhà trường thật · bảng xếp hạng.
 
 ---
 

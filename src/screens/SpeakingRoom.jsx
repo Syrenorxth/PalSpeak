@@ -97,10 +97,10 @@ export default function SpeakingRoom({ setup, onFinish, onExit }) {
         setPhase('answering')
         return
       }
-      const result = await evaluateSpeaking(current, list, signal)
+      const evaluated = await evaluateSpeaking(current, list, signal)
       if (signal.aborted) return
       stopSpeaking()
-      onFinish({ turns: list, result })
+      onFinish({ turns: list, ...evaluated })
     } catch (e) {
       if (signal.aborted) return
       setError({ code: e?.code, text: e?.message || 'Lỗi không xác định.' })

@@ -36,7 +36,7 @@ export async function callApi(path, { method = 'POST', headers = {}, body, signa
     data = res.ok && read === 'blob' ? await res.blob() : await res.json().catch((e) => { if (controller.signal.aborted) throw e; return null })
   } catch (e) {
     if (signal?.aborted) throw e
-    throw Object.assign(new Error(tooSlow ? 'AI phản hồi quá lâu.' : 'Không kết nối được với máy chủ. Hãy kiểm tra mạng.', { cause: e }), { code: 'network' })
+    throw Object.assign(new Error(tooSlow ? 'Máy chủ phản hồi quá lâu.' : 'Không kết nối được với máy chủ. Hãy kiểm tra mạng.', { cause: e }), { code: 'network' })
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', cancel)

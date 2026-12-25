@@ -14,7 +14,8 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 | 1: bugs and security | Done, merged in PR #2 (`262ac64`); deployment steps below are still open |
 | 2: trustworthy AI and scoring | Done, merged in PR #3 (`a6e3d46`); three checks below still need a provider key and team ratings |
 | 3: English speaking practice | Code complete on `feature/palspeak-remaining-phases`; real-microphone checks BLOCKED (need a person and devices) |
-| 4–7 | In progress on the same branch, one final pull request |
+| 4: real accounts and database | Code complete on the same branch; live Google and Cloudflare checks BLOCKED (need credentials) |
+| 5–7 | In progress on the same branch, one final pull request |
 
 **Phase 2 acceptance**
 - [x] Every question has exactly one result, or the user sees a retry option
@@ -29,6 +30,15 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 - [x] PASS (simulated input only): voice flow with a scripted recogniser, and real recording from Chromium's fake microphone sent through the server
 - [ ] BLOCKED: real microphone on Chrome, Edge and Android
 - [ ] BLOCKED: Cloudflare speech with a real token; free conversation and feedback with a real AI provider
+
+**Phase 4 acceptance**
+- [x] PASS (simulated sign-in, SQLite, and local Cloudflare D1): one account shows the same history on two devices
+- [x] PASS: tests prove a user cannot read or change another user's data, and that every account API refuses guests and cross-site requests
+- [x] PASS: export and delete cover every table with a `user_id`; a test fails if a new table is forgotten
+- [x] PASS (local D1 only): a backup was exported and restored into an empty database, and the contents matched
+- [ ] BLOCKED: real Google sign-in and a restore on live Cloudflare D1 (need an OAuth client and a Cloudflare account)
+
+Changes from the plan: `functions/_middleware.js` was not needed, because every account API goes through `account()` in `functions/_lib/users.js`. `wrangler.toml` is shipped as `wrangler.example.toml`, because a real file without the right database id would override the dashboard settings and break deployment. Two tables were added: `school_staff` (approved emails) and `ai_receipts` (hashes proving a score came from the server).
 
 **Pending from Phase 1**
 - [ ] Cloudflare: set `AI_ACCESS_CODE` as a secret (AI mode stays off without it)

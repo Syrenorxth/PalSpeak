@@ -1,8 +1,10 @@
 // Hỏi đồng ý trước lần đầu ghi âm gửi lên máy chủ. Từ chối thì vẫn luyện bằng cách gõ.
 import { Modal } from './Feedback.jsx'
+import { useApp } from '../context/AppContext.jsx'
 import { setVoiceConsent } from '../lib/consent.js'
 
 export default function VoiceConsent({ dictation }) {
+  const { sync } = useApp()
   const close = () => dictation.setNeedsConsent(false)
   return (
     <Modal
@@ -12,7 +14,7 @@ export default function VoiceConsent({ dictation }) {
       footer={
         <>
           <button className="btn btn-ghost" onClick={close}>Không, tôi sẽ gõ</button>
-          <button className="btn btn-primary" onClick={() => { setVoiceConsent(true); close(); dictation.start() }}>Đồng ý ghi âm</button>
+          <button className="btn btn-primary" onClick={() => { setVoiceConsent(true); sync({ type: 'consent', kind: 'voice', granted: true }); close(); dictation.start() }}>Đồng ý ghi âm</button>
         </>
       }
     >

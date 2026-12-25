@@ -2,7 +2,7 @@
 // lời nhắc, thứ tự câu hỏi và việc kiểm tra kết quả của AI nằm ở functions/api/interview.
 import { careerOf } from '../data/content.js'
 import { postApi } from './aiClient.js'
-import { assembleResult, readResults } from './evaluation.js'
+import { resultFromTurns } from './evaluation.js'
 import { buildPlan } from './mockEngine.js'
 
 // turns: { who: 'interviewer' | 'candidate', q: chỉ số câu chính, kind, text, timedOut, spoken }
@@ -54,16 +54,16 @@ export function aiReply(session, text, timedOut, spoken = false, signal) {
 
 export async function aiEvaluate(session, signal) {
   const { plan, turns, ctx } = session
-  const lang = ctx.language === 'en' ? 'en' : 'vi'
-  // Bản nháp cũ (trước Phase 2) có thể thiếu câu mà AI đã bỏ qua: không chấm câu chưa từng được hỏi.
-  const asked = plan.map((_, i) => i).filter((i) => turns.some((t) => t.who === 'interviewer' && t.q === i))
   const data = await postApi('interview/evaluate', requestOf(session, turns), signal)
-  const all = readResults(data, asked)
-  const questions = asked.map((i) => ({ question: plan[i][lang], outline: plan[i].outline, parts: saidIn(session, i) }))
-  const results = new Map(asked.map((i, k) => [k, all.get(i)]).filter(([, r]) => r))
-  const result = assembleResult(questions, results, data.summary, data.simulated === true ? 'simulated' : 'ai')
-  result.reverse = saidIn(session, plan.length)[0] || null
-  return result
+  session.evaluation = data
+  return resultFromTurns(plan, turns, ctx.language === 'en' ? 'en' : 'vi', data)
+}
+
+// Dữ liệu để máy chủ lưu buổi này và tự tính điểm. Không gồm nội dung CV/JD.
+export function recordOf(session) {
+  const { setup, turns } = requestOf(session, session.turns)
+  if (setup.custom) setup.custom = { ...setup.custom, jdText: '', cvText: '' }
+  return { setup, turns, ...(session.evaluation ? { evaluation: session.evaluation } : {}) }
 }
 
 // Bản nháp lưu trên trình duyệt. Nội dung CV/JD nằm trong ctx, không lưu ở đây.

@@ -2,6 +2,7 @@ node_modules
 dist
 dist-ai
 dist-sim
+dist-cloud
 
 # Biến môi trường và khóa bí mật (chỉ .env.example được đưa lên GitHub)
 .env

@@ -116,21 +116,16 @@ export function saveSurvey(p, sessionId, survey) {
 }
 
 // ---------- Thống kê ----------
-const dayKey = (d) => {
-  const x = new Date(d)
-  return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`
-}
+// Ngày theo giờ Việt Nam (UTC+7), để máy chủ và mọi thiết bị tính chuỗi ngày giống nhau.
+const dayOf = (d) => Math.floor((new Date(d).getTime() + 7 * 3_600_000) / 86_400_000)
 
 // Số ngày luyện liên tiếp tính đến hôm nay (hoặc hôm qua nếu hôm nay chưa luyện).
 export function streakOf(history) {
-  const days = new Set(history.map((h) => dayKey(h.at)))
-  const d = new Date()
-  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1)
+  const days = new Set(history.map((h) => dayOf(h.at)))
+  let day = dayOf(Date.now())
+  if (!days.has(day)) day -= 1
   let n = 0
-  while (days.has(dayKey(d))) {
-    n += 1
-    d.setDate(d.getDate() - 1)
-  }
+  while (days.has(day - n)) n += 1
   return n
 }
 

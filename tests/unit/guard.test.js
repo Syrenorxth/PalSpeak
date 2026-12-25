@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { readdirSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
+import { ACCOUNT_ROUTES } from '../../scripts/localApi.js'
 import { ENV as env, completion, loadRoutes, requestTo } from './server.js'
 
 // Lớp bảo vệ dùng chung cho cả ba API. Phần lớn bài kiểm thử gọi /api/interview/reply.
@@ -118,6 +119,6 @@ it('lần tự gọi lại cũng tính vào hạn mức ngày', async () => {
 it('không có đường nào để dùng máy chủ như một AI đa năng', async () => {
   // So với file thật trên đĩa: thêm API mới mà quên kiểm thử lớp bảo vệ thì bài này báo lỗi.
   const files = readdirSync('functions/api', { recursive: true }).map((f) => String(f).replaceAll('\\', '/')).filter((f) => f.endsWith('.js'))
-  expect(files.map((f) => `/api/${f.slice(0, -3)}`).sort()).toEqual(Object.keys(routes).sort())
+  expect(files.map((f) => `/api/${f.slice(0, -3)}`).sort()).toEqual([...Object.keys(routes), ...Object.keys(ACCOUNT_ROUTES).map((p) => (['/api/me', '/api/sessions'].includes(p) ? `${p}/index` : p))].sort())
   await expect(import(/* @vite-ignore */ '../../functions/api/chat.js')).rejects.toThrow()
 })

@@ -32,7 +32,13 @@ export default function OnboardingPage() {
 
   const finish = async () => {
     setBusy(true)
-    await updateUser({ ...form, onboarded: true })
+    try {
+      await updateUser({ ...form, onboarded: true })
+    } catch (e) {
+      toast(e.message, 'warn')
+      setBusy(false)
+      return
+    }
     toast('Hồ sơ đã sẵn sàng. Bắt đầu buổi luyện đầu tiên nhé!', 'success')
     navigate('/dashboard')
   }
@@ -75,10 +81,10 @@ export default function OnboardingPage() {
                 </select>
               </label>
             </div>
-            <label className="field">
+            {!user.remote && <label className="field">
               <span>Mã lớp do nhà trường cấp <small>(không bắt buộc)</small></span>
               <input value={form.classCode} onChange={(e) => set('classCode', e.target.value.toUpperCase())} placeholder="Ví dụ: KTPM-K18" />
-            </label>
+            </label>}
           </div>
         )}
 

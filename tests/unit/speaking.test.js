@@ -170,11 +170,11 @@ describe('API luyện nói', () => {
     const { evaluateSpeaking, partnerReply } = await import('../../src/lib/speakingEngine.js')
     const item = findItem('topic', 'ta1')
     const turns = [{ who: 'me', text: 'Um I usually wake up at six and then I go to school with my friends', seconds: 10, spoken: true }]
-    const local = await evaluateSpeaking({ activity: 'topic', item, level: 'a2', mode: 'demo' }, turns)
+    const { result: local } = await evaluateSpeaking({ activity: 'topic', item, level: 'a2', mode: 'demo' }, turns)
     expect(local).toMatchObject({ fillers: { count: 1 }, scoring: { engine: 'demo' } })
     expect((await partnerReply({ activity: 'roleplay', item: role, mode: 'demo' }, [me('hi')])).text).toBe(role.partner[1])
     expect(server.api).not.toHaveBeenCalled()
-    const ai = await evaluateSpeaking({ activity: 'topic', item, level: 'a2', mode: 'ai' }, turns)
+    const { result: ai } = await evaluateSpeaking({ activity: 'topic', item, level: 'a2', mode: 'ai' }, turns)
     expect(ai).toMatchObject({ pace: local.pace, strengths: ['Rõ ý'], scoring: { engine: 'ai' } })
   })
 })

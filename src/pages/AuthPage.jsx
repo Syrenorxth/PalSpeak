@@ -5,9 +5,18 @@ import Icon from '../components/Icons.jsx'
 import Mascot, { FloatingChips, Sparkles } from '../components/Mascot.jsx'
 import { Link } from '../router.jsx'
 import { useApp } from '../context/AppContext.jsx'
+import { listUsers } from '../services/auth.js'
+import { ACCOUNTS, loginUrl } from '../services/remote.js'
 
-export default function AuthPage({ mode }) {
-  const isLogin = mode === 'login'
+const ERRORS = {
+  state: 'Phiên đăng nhập đã hết hạn. Hãy thử lại.',
+  email: 'Tài khoản Google này chưa xác minh email nên chưa dùng được.'
+}
+
+export default function AuthPage({ mode, next, failed }) {
+  // Khi có tài khoản trên máy chủ, tài khoản cũ trên trình duyệt chỉ còn đăng nhập được, không tạo mới.
+  const [hasOld] = useState(() => listUsers().some((u) => !u.demo))
+  const isLogin = ACCOUNTS || mode === 'login'
   const { login, register, loginDemo, toast } = useApp()
   // Đăng nhập xong, App tự chuyển về trang "next" hoặc trang chính của tài khoản.
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'student', agree: false })
@@ -70,12 +79,20 @@ export default function AuthPage({ mode }) {
         <div className="auth-card">
           <Mascot size={84} className="auth-mobile-mascot" wave={false} />
           <h1>{isLogin ? 'Đăng nhập' : 'Tạo tài khoản'}</h1>
-          <p className="muted">
+          {ACCOUNTS && (
+            <>
+              <p className="muted">Lần đầu đăng nhập, PalSpeak sẽ tự tạo tài khoản cho bạn.</p>
+              {failed && <div className="form-error" role="alert"><Icon name="alert" size={16} /> {ERRORS[failed] || 'Không đăng nhập được bằng Google. Hãy thử lại.'}</div>}
+              <a className="btn btn-primary block" href={loginUrl(next)}><Icon name="user" size={16} /> Đăng nhập bằng Google</a>
+            </>
+          )}
+          {!ACCOUNTS && <p className="muted">
             {isLogin ? 'Chưa có tài khoản? ' : 'Đã có tài khoản? '}
             <Link to={isLogin ? '/register' : '/login'}>{isLogin ? 'Đăng ký miễn phí' : 'Đăng nhập'}</Link>
-          </p>
+          </p>}
+          {ACCOUNTS && hasOld && <div className="divider"><span>hoặc tài khoản cũ trên trình duyệt này</span></div>}
 
-          <form onSubmit={submit} className="form" noValidate>
+          {(!ACCOUNTS || hasOld) && <form onSubmit={submit} className="form" noValidate>
             {!isLogin && (
               <>
                 <div className="segmented" role="radiogroup" aria-label="Bạn là">
@@ -116,14 +133,14 @@ export default function AuthPage({ mode }) {
             <button className="btn btn-primary block" disabled={busy}>
               {busy ? 'Đang xử lý…' : isLogin ? 'Đăng nhập' : 'Tạo tài khoản'}
             </button>
-          </form>
+          </form>}
 
           <div className="divider"><span>hoặc dùng thử ngay</span></div>
           <div className="demo-buttons">
             <button className="btn btn-ghost" onClick={() => demo('student')} disabled={busy}><Icon name="user" size={16} /> Tài khoản sinh viên demo</button>
             <button className="btn btn-ghost" onClick={() => demo('school')} disabled={busy}><Icon name="school" size={16} /> Tài khoản nhà trường demo</button>
           </div>
-          <p className="fine">Bản thử nghiệm: tài khoản được lưu trên trình duyệt này, chưa có máy chủ.</p>
+          <p className="fine">{ACCOUNTS ? 'Tài khoản demo chỉ lưu trên trình duyệt này, không gửi lên máy chủ.' : 'Bản thử nghiệm: tài khoản được lưu trên trình duyệt này, chưa có máy chủ.'}</p>
         </div>
       </main>
     </div>

@@ -1,0 +1,34 @@
+// GET /api/auth/callback: Google gọi về sau khi người dùng đồng ý. Tạo hoặc mở tài khoản, mở phiên, rồi về trang đang xem.
+import { ApiError } from '../../_lib/errors.js'
+import { googleIdentity } from '../../_lib/google.js'
+import { account, openSession, readCookie, setCookie, simulatedLogin } from '../../_lib/users.js'
+
+// Chỉ trên máy lập trình viên: đăng nhập thử bằng một tên bất kỳ, không gọi Google.
+function pretend(code) {
+  const name = code.replace(/[^a-z0-9.-]/gi, '').slice(0, 30) || 'sinhvien'
+  return { sub: `simulated:${name}`, email: `${name}@simulated.local`, name: `${name} (thử nghiệm)` }
+}
+
+export const onRequestGet = account(async ({ env, db, request }) => {
+  const query = new URL(request.url).searchParams
+  const [state, nonce, page] = readCookie(request, env, 'ps_oauth').split('.')
+  const back = (to, cookies = []) => {
+    const headers = new Headers({ Location: to, 'Cache-Control': 'no-store' })
+    for (const c of [setCookie(env, 'ps_oauth', '', 0), ...cookies]) headers.append('Set-Cookie', c)
+    return new Response(null, { status: 302, headers })
+  }
+  try {
+    if (!state || query.get('state') !== state) throw new ApiError(400, 'state', 'Phiên đăng nhập đã hết hạn.')
+    if (!query.get('code')) return back('/#/login') // người dùng bấm hủy ở trang Google
+    const who = simulatedLogin(env) ? pretend(query.get('code')) : await googleIdentity(env, request, query.get('code'), nonce)
+    // sub không bao giờ đổi, còn email có thể đổi: nhận ra người dùng bằng sub và cập nhật email.
+    const id = await db.prepare(
+      `INSERT INTO users (id, google_sub, email, name, created_at) VALUES (?1, ?2, ?3, ?4, ?5)
+       ON CONFLICT(google_sub) DO UPDATE SET email = excluded.email RETURNING id`
+    ).bind(crypto.randomUUID(), who.sub, who.email, who.name, Date.now()).first('id')
+    return back(`/#${decodeURIComponent(page || '/')}`, [await openSession(env, id)])
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e
+    return back(`/#/login?error=${e.code}`)
+  }
+}, { guest: true })

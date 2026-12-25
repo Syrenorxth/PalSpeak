@@ -15,7 +15,8 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 | 2: trustworthy AI and scoring | Done, merged in PR #3 (`a6e3d46`); three checks below still need a provider key and team ratings |
 | 3: English speaking practice | Code complete on `feature/palspeak-remaining-phases`; real-microphone checks BLOCKED (need a person and devices) |
 | 4: real accounts and database | Code complete on the same branch; live Google and Cloudflare checks BLOCKED (need credentials) |
-| 5–7 | In progress on the same branch, one final pull request |
+| 5: real school dashboard | Done on the same branch |
+| 6–7 | In progress on the same branch, one final pull request |
 
 **Phase 2 acceptance**
 - [x] Every question has exactly one result, or the user sees a retry option
@@ -39,6 +40,13 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 - [ ] BLOCKED: real Google sign-in and a restore on live Cloudflare D1 (need an OAuth client and a Cloudflare account)
 
 Changes from the plan: `functions/_middleware.js` was not needed, because every account API goes through `account()` in `functions/_lib/users.js`. `wrangler.toml` is shipped as `wrangler.example.toml`, because a real file without the right database id would override the dashboard settings and break deployment. Two tables were added: `school_staff` (approved emails) and `ai_receipts` (hashes proving a score came from the server).
+
+**Phase 5 acceptance**
+- [x] PASS: a student joins with a code and appears in the right class only
+- [x] PASS: cross-school access is refused, for reading and for changing classes
+- [x] PASS: a new school sees an empty state, not invented figures
+
+Decision to review: schools see each consenting student's name, session count and scores, because the dashboard's purpose is to find who needs help. The consent dialog says so. Survey results and pilot metrics are hidden below 5 students.
 
 **Pending from Phase 1**
 - [ ] Cloudflare: set `AI_ACCESS_CODE` as a secret (AI mode stays off without it)

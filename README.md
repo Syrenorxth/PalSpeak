@@ -356,17 +356,20 @@ PalSpeak/
 ├── wrangler.example.toml      # Mẫu cấu hình Cloudflare
 ├── docs/VAN-HANH.md           # Triển khai, sao lưu, xử lý sự cố
 ├── scripts/localApi.js, localDb.js # Chạy API và cơ sở dữ liệu trên máy
+├── scripts/school.js          # In câu SQL để duyệt hoặc thu hồi nhà trường
 ├── scripts/scoring.js         # So sánh điểm của app với điểm của người chấm
 ├── functions/                 # Máy chủ, chạy trên Cloudflare
 │   ├── api/interview/         # reply.js: lượt nói tiếp theo; evaluate.js: chấm điểm cả buổi
 │   ├── api/cv/analyze.js      # Quét CV và JD
 │   ├── api/speaking/          # Luyện nói: reply.js (người đối thoại), evaluate.js (nhận xét)
 │   ├── api/auth/, me/, sessions/ # Đăng nhập Google, hồ sơ, tải và xóa dữ liệu, buổi luyện
+│   ├── api/school/            # Số liệu nhà trường, lớp và mã mời, vào và rời lớp
 │   ├── api/speech/            # transcribe.js (nói thành chữ), synthesize.js (đọc thành tiếng)
 │   └── _lib/
 │       ├── guard.js           # Kiểm tra mã truy cập, nguồn gọi, giới hạn lượt gọi
 │       ├── users.js           # Phiên đăng nhập, tài khoản, hồ sơ
 │       ├── store.js           # Lưu buổi luyện, tự tính điểm và tiến độ
+│       ├── school.js          # Số liệu nhà trường (không đọc câu trả lời)
 │       ├── google.js          # Đăng nhập Google
 │       ├── http.js            # Đọc yêu cầu, trả JSON, chống giả mạo yêu cầu
 │       ├── provider.js        # Gọi AI, kiểm tra kết quả, tự gọi lại một lần
@@ -388,7 +391,7 @@ PalSpeak/
     │   ├── auth.js            # Đăng ký, đăng nhập, tài khoản demo
     │   ├── drafts.js          # Bản nháp của buổi phỏng vấn đang dở
     │   ├── demoSeed.js        # 4 buổi luyện mẫu cho tài khoản sinh viên demo
-    │   ├── schoolData.js      # Dữ liệu mẫu nhà trường + chỉ số thử nghiệm
+    │   ├── schoolData.js      # Dữ liệu mẫu cho tài khoản nhà trường demo
     │   └── storage.js         # Đọc/ghi localStorage
     ├── data/
     │   ├── content.js         # Ngành, doanh nghiệp, người phỏng vấn, bài học, câu hỏi, câu mẫu
@@ -501,7 +504,7 @@ phản hồi 3 tiêu chí, chỉ rõ lỗi từng câu, câu trả lời mẫu t
 lịch sử và biểu đồ tiến bộ · tài khoản mô phỏng · bảng điều khiển nhà trường bản xem trước · khảo sát sau buổi.
 
 **Để sau MVP:** đánh giá phát âm và ngữ điệu · thêm ngành (Nhân sự, Logistics, Du lịch – Khách sạn...) · cấp Junior/Senior ·
-dữ liệu nhà trường thật · bảng xếp hạng.
+bảng xếp hạng.
 
 ---
 

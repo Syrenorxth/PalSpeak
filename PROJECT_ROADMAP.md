@@ -12,8 +12,12 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 |---|---|
 | 0: safety net | Done, merged in PR #1 (`7bdd66f`) |
 | 1: bugs and security | Done, merged in PR #2 (`262ac64`); deployment steps below are still open |
-| 2: trustworthy AI and scoring | Code complete on `phase-2-ai-scoring`, awaiting review; two acceptance checks need a provider key and team ratings |
-| 3–7 | Not started |
+| 2: trustworthy AI and scoring | Done, merged in PR #3 (`a6e3d46`); three checks below still need a provider key and team ratings |
+| 3: English speaking practice | Code complete on `feature/palspeak-remaining-phases`; real-microphone checks BLOCKED (need a person and devices) |
+| 4: real accounts and database | Code complete on the same branch; live Google and Cloudflare checks BLOCKED (need credentials) |
+| 5: real school dashboard | Done on the same branch |
+| 6: pronunciation evaluation | Code complete on the same branch; real Azure scoring BLOCKED (needs a key and speakers) |
+| 7: interface, performance, launch | Code complete on the same branch; launch checklist (section 5) still has items that need people or live services |
 
 **Phase 2 acceptance**
 - [x] Every question has exactly one result, or the user sees a retry option
@@ -21,6 +25,42 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 - [ ] Real AI: the same check, using `npm run scoring -- --ai` (needs a provider key)
 - [ ] AI scores within 1.5 points of the human average on at least 80% of the 40 samples (needs a key and team ratings, see `scoring/README.md`)
 - [ ] One full live interview per language (needs a key)
+
+**Phase 3 acceptance**
+- [x] PASS: each activity works from start to saved feedback by typing (browser tests); free conversation needs AI mode and was tested with the simulated AI
+- [x] PASS: existing interview history opens unchanged, and speaking sessions change no interview score or point
+- [x] PASS (simulated input only): voice flow with a scripted recogniser, and real recording from Chromium's fake microphone sent through the server
+- [ ] BLOCKED: real microphone on Chrome, Edge and Android
+- [ ] BLOCKED: Cloudflare speech with a real token; free conversation and feedback with a real AI provider
+
+**Phase 4 acceptance**
+- [x] PASS (simulated sign-in, SQLite, and local Cloudflare D1): one account shows the same history on two devices
+- [x] PASS: tests prove a user cannot read or change another user's data, and that every account API refuses guests and cross-site requests
+- [x] PASS: export and delete cover every table with a `user_id`; a test fails if a new table is forgotten
+- [x] PASS (local D1 only): a backup was exported and restored into an empty database, and the contents matched
+- [ ] BLOCKED: real Google sign-in and a restore on live Cloudflare D1 (need an OAuth client and a Cloudflare account)
+
+Changes from the plan: `functions/_middleware.js` was not needed, because every account API goes through `account()` in `functions/_lib/users.js`. `wrangler.toml` is shipped as `wrangler.example.toml`, because a real file without the right database id would override the dashboard settings and break deployment. Two tables were added: `school_staff` (approved emails) and `ai_receipts` (hashes proving a score came from the server).
+
+**Phase 5 acceptance**
+- [x] PASS: a student joins with a code and appears in the right class only
+- [x] PASS: cross-school access is refused, for reading and for changing classes
+- [x] PASS: a new school sees an empty state, not invented figures
+
+Decision to review: schools see each consenting student's name, session count and scores, because the dashboard's purpose is to find who needs help. The consent dialog says so. Survey results and pilot metrics are hidden below 5 students.
+
+**Phase 6 acceptance**
+- [ ] BLOCKED: clear and mispronounced samples ranked correctly with Vietnamese speakers (needs an Azure key and people)
+- [x] PASS: audio and scores are never stored, and refusing consent or a service failure blocks nothing else
+- [x] PASS (simulated scores): seconds per student are measured and capped. Defaults are 120 s a day per account and 570 s a day in total, which stays under the 5 free hours a month listed for Azure F0 on 25 December 2026. Confirm the current price before raising them.
+
+Scope: shadowing only. Free answers can follow once real scores have been checked.
+
+**Phase 7 acceptance**
+- [x] PASS: a full interview by keyboard only, focus kept in dialogs, 320 px width, and no serious or critical axe issues in light and dark themes (automated; no test with a real screen reader)
+- [ ] PARTIAL: the section 5 checklist. Open items need a live deployment, provider keys, real devices or people.
+
+Notes: button text on orange changed from white to dark purple because white reached only 2.97:1 contrast. The start script went from 394 kB (at the audit) to 312 kB with the other pages loaded on demand. Content policy ships in report-only mode; browser tests run with it enforced. Payments were not added: the business plan does not require them yet.
 
 **Pending from Phase 1**
 - [ ] Cloudflare: set `AI_ACCESS_CODE` as a secret (AI mode stays off without it)
@@ -38,10 +78,9 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 - Main questions are now asked word for word; the AI writes only the greeting, the short reactions and the follow-up questions
 
 **Next steps**
-1. Review Phase 2, then commit and open a pull request
+1. Review the pull request from `feature/palspeak-remaining-phases` (Phases 3 to 7)
 2. Add a provider key to the local `.env`, collect team ratings and finish the three open Phase 2 checks
 3. Finish the pending Phase 1 deployment items
-4. Phase 3 needs separate approval
 
 ## 1. What was real and what was simulated at the audit
 
@@ -269,31 +308,31 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 ## 5. Production-readiness checklist
 
 **Reliability**
-- [ ] No open critical or high bugs; all tests pass
-- [ ] AI, speech and database outages show a useful message and lose no answers
-- [ ] Backup restore and rollback have been rehearsed
+- [x] No known critical or high bugs; all automated tests pass
+- [x] AI, speech and database outages show a useful message and lose no answers (simulated outages)
+- [ ] PARTIAL: backup restore rehearsed on local D1 only; live restore and rollback BLOCKED until deployed
 
 **Security**
-- [ ] No open AI route; limits and spending caps tested
-- [ ] Server login, roles and data ownership tested
-- [ ] Secrets only on the server; no critical or high package advisories
-- [ ] Security headers active
+- [ ] PARTIAL: no open AI route and app limits tested; provider spending cap must be set by the team
+- [ ] PARTIAL: tested with simulated sign-in; real Google sign-in BLOCKED (needs an OAuth client)
+- [x] Secrets only on the server; no package advisories on 25 December 2026
+- [ ] PARTIAL: active on the local Cloudflare runtime; check the live site, then enforce the content policy
 
 **Privacy**
-- [ ] Terms match actual data use and name the AI and speech providers
-- [ ] Consent, export, deletion and retention periods work
-- [ ] Legal review completed for student data
-- [ ] Logs contain no answers, CVs or audio
+- [x] Terms match actual data use and name the AI and speech providers
+- [x] Consent, export, deletion and retention periods work
+- [ ] BLOCKED: legal review for student data (needs a qualified person)
+- [x] Logs contain no answers, CVs or audio
 
 **Quality**
-- [ ] AI scoring meets the Phase 2 target and is described as practice feedback
-- [ ] No sample data outside demo accounts
-- [ ] Accessibility, phone and browser checks pass
+- [ ] BLOCKED: Phase 2 scoring target (needs team ratings and a provider key). Scores are described as practice feedback.
+- [x] No sample data outside demo accounts
+- [ ] PARTIAL: automated checks pass in Chromium; real phones, Edge, Safari and Firefox NOT TESTED
 
 **Operations**
-- [ ] Monitoring, cost alerts and a named owner are in place
-- [ ] AI and speech model shutdown dates reviewed
-- [ ] Setup and incident steps documented
+- [ ] PARTIAL: health check, error counts and steps are ready; the team must connect alerts and name an owner
+- [x] AI and speech model shutdown dates reviewed (December 2026)
+- [x] Setup and incident steps documented (`docs/VAN-HANH.md`)
 
 ## 6. Decisions needed before starting
 

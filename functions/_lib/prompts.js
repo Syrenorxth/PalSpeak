@@ -168,3 +168,45 @@ Chỉ trả về một đối tượng JSON, không thêm chữ nào khác, theo
 {"role":"...","company":"","career":"it","level":"Intern","match":0,"summary":"Nhận xét 2 câu về mức độ phù hợp","strengths":["điểm CV đáp ứng JD"],"gaps":["điểm JD cần mà CV còn thiếu"],"jd_summary":"1–2 câu","cv_summary":"1–2 câu","questions":[{"kind":"behavior","stage":"...","vi":"...","en":"...","kw":["..."],"outline":"...","model_vi":"...","model_en":"..."}]}`
   return { system, user: `${block('JD', jd)}\n\n${block('CV', cv)}`, schema: ANALYSIS, temperature: 0.3 }
 }
+
+// ---------- Luyện nói tiếng Anh ----------
+const SPEAKER_LEVEL = { a2: 'A2: câu ngắn, từ quen thuộc', b1: 'B1: câu vừa phải, từ thông dụng', b2: 'B2: có thể dùng câu phức và từ vựng công việc' }
+
+export function speakingReplyPrompt({ activity, item, level, turns, last }) {
+  const block = blocks()
+  const role = activity === 'roleplay'
+    ? `Tình huống: ${item.title} (${item.vi}). Vai của bạn: ${item.who}. Mục tiêu của người học: ${item.goal}`
+    : 'Bạn là một người bạn nói tiếng Anh, trò chuyện thân thiện về chủ đề người học chọn.'
+  const system = `Bạn là người đối thoại trong phần luyện nói tiếng Anh của PalSpeak dành cho sinh viên Việt Nam.
+${role}
+Luôn nói tiếng Anh, tối đa 40 từ, đúng trình độ người học (${SPEAKER_LEVEL[level]}).
+Đáp lại đúng điều người học vừa nói. ${last ? 'Đây là lượt cuối: chào kết thúc tự nhiên, không hỏi thêm.' : 'Kết thúc bằng đúng một câu hỏi để người học nói tiếp.'}
+Không sửa lỗi, không nhận xét tiếng Anh của người học trong lúc trò chuyện. Giữ nội dung phù hợp với sinh viên.
+${UNTRUSTED}
+Chỉ trả về một đối tượng JSON, không thêm chữ nào khác: {"text":"..."}`
+  const talk = turns.map((t) => `${t.who === 'me' ? 'Người học' : 'Bạn'}: ${t.text.trim() || '(im lặng)'}`).join('\n')
+  return { system, user: block('HỘI THOẠI', talk), schema: TEXT_ONLY, temperature: 0.8 }
+}
+
+const SPEAKING_FEEDBACK = object({
+  grammar: { type: 'array', items: object({ text: { type: 'string' }, issue: { type: 'string' }, fix: { type: 'string' } }) },
+  vocabulary: { type: 'array', items: object({ word: { type: 'string' }, suggest: { type: 'string' } }) },
+  strengths: strings, improvements: strings, sample: { type: 'string' }
+})
+
+export function speakingEvaluatePrompt({ activity, item, level, turns }) {
+  const block = blocks()
+  const task = activity === 'topic' ? `Câu hỏi: ${item.text}` : activity === 'roleplay' ? `Tình huống: ${item.title}. Mục tiêu: ${item.goal}` : 'Trò chuyện tự do.'
+  const system = `Bạn là giáo viên tiếng Anh, nhận xét phần nói của sinh viên Việt Nam trình độ ${SPEAKER_LEVEL[level]}.
+${task}
+Bạn chỉ đọc được bản chữ do máy chuyển từ giọng nói. KHÔNG nhận xét phát âm, ngữ điệu hay tốc độ. Bỏ qua lỗi dấu câu, viết hoa và chính tả do máy nhận diện.
+${UNTRUSTED}
+- "grammar": tối đa 5 lỗi thật sự sai. "text" trích NGUYÊN VĂN một câu của người học; "issue" giải thích ngắn bằng tiếng Việt; "fix" là câu đã sửa bằng tiếng Anh. Không có lỗi thì để mảng rỗng.
+- "vocabulary": tối đa 4 từ người học đã dùng mà có thể thay bằng từ hay hơn. "word" là từ đã dùng, "suggest" là từ gợi ý.
+- "strengths", "improvements": mỗi loại 1–3 ý bằng tiếng Việt, dựa trên chính lời người học.
+- "sample": một cách nói mẫu 40–90 từ bằng tiếng Anh, đúng trình độ, dùng lại ý của người học.
+Chỉ trả về một đối tượng JSON, không thêm chữ nào khác, theo mẫu:
+{"grammar":[{"text":"...","issue":"...","fix":"..."}],"vocabulary":[{"word":"...","suggest":"..."}],"strengths":["..."],"improvements":["..."],"sample":"..."}`
+  const talk = turns.map((t) => `${t.who === 'me' ? 'Người học' : 'Đối thoại'}: ${t.text.trim() || '(im lặng)'}`).join('\n')
+  return { system, user: block('LỜI NÓI', talk), schema: SPEAKING_FEEDBACK, temperature: 0.2 }
+}

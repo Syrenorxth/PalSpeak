@@ -6,12 +6,14 @@ import Icon from '../components/Icons.jsx'
 import Mascot, { Sparkles } from '../components/Mascot.jsx'
 import { Link, navigate } from '../router.jsx'
 import { useApp } from '../context/AppContext.jsx'
+import { AI_ENABLED, AI_SIMULATED } from '../lib/aiClient.js'
+import { ACCOUNTS } from '../services/remote.js'
 import { CAREERS, PERSONAS, companiesOf } from '../data/content.js'
 
 const PAINS = [
-  ['Đứng hình khi bị hỏi dồn', 'Người phỏng vấn hỏi đào sâu ngay khi câu trả lời còn mơ hồ, giống hệt vòng phỏng vấn thật.'],
+  ['Đứng hình khi bị hỏi dồn', 'Người phỏng vấn hỏi đào sâu khi câu trả lời còn mơ hồ, để bạn quen dần với áp lực.'],
   ['Không biết kể về kinh nghiệm khi chưa đi làm', 'Bài học STAR và khung trả lời chuyên môn của từng ngành, ngắn gọn trước mỗi chủ đề.'],
-  ['Nhận xét chung chung, không biết sửa gì', 'Chỉ đúng câu nào bị lỗi, vì sao, và nên nói lại thế nào, kèm câu trả lời mẫu.']
+  ['Nhận xét chung chung, không biết sửa gì', 'Chỉ ra câu cần sửa, vì sao, và nên nói lại thế nào, kèm câu trả lời mẫu.']
 ]
 
 const FEATURES = [
@@ -20,7 +22,7 @@ const FEATURES = [
   ['mic', 'Nói như phỏng vấn thật', 'Câu hỏi được đọc thành tiếng, bạn trả lời bằng micro. Chạy ngay trên trình duyệt, không cần cài thêm.'],
   ['clock', 'Thử thách sát thực tế', 'Câu hỏi đào sâu, đồng hồ 45–90 giây mỗi câu, tình huống thay đổi đột ngột ở chủ đề tổng hợp.'],
   ['target', 'Chấm 3 tiêu chí', 'Relevance, Clarity, Structure cho từng câu, theo khung STAR hoặc định nghĩa → ví dụ → so sánh.'],
-  ['sparkles', 'Câu trả lời mẫu tối ưu', 'Viết lại dựa trên chính kinh nghiệm bạn kể, có nút nghe mẫu để luyện theo.']
+  ['sparkles', 'Câu trả lời mẫu', 'Có câu mẫu cho từng câu hỏi và nút nghe để luyện theo. Ở chế độ AI, câu mẫu viết lại từ chính kinh nghiệm bạn kể.']
 ]
 
 const STEPS = [
@@ -31,12 +33,13 @@ const STEPS = [
 ]
 
 const FAQ = [
-  ['PalSpeak có mất phí không?', 'Sinh viên dùng miễn phí ở bản thử nghiệm. Khi nhà trường đăng ký, toàn bộ sinh viên của trường được dùng đầy đủ tính năng.'],
+  ['PalSpeak có mất phí không?', 'Không. Bản thử nghiệm miễn phí cho cả sinh viên và nhà trường, app chưa có chức năng thanh toán.'],
   ['Tôi cần cài thêm phần mềm gì?', 'Không. PalSpeak chạy trên trình duyệt. Để trả lời bằng micro, hãy dùng Chrome hoặc Edge.'],
   ['Phỏng vấn bằng tiếng Anh hay tiếng Việt?', 'Mặc định là tiếng Anh vì nhiều doanh nghiệp, nhất là công ty nước ngoài, phỏng vấn một phần bằng tiếng Anh. Bạn có thể đổi sang tiếng Việt; phần nhận xét luôn bằng tiếng Việt.'],
   ['Điểm số có phải đánh giá chính thức không?', 'Không. Điểm chỉ giúp bạn biết cần luyện thêm phần nào, không thay thế đánh giá của nhà tuyển dụng.'],
-  ['Dữ liệu của tôi được lưu ở đâu?', 'Ở bản thử nghiệm, tài khoản và tiến độ được lưu ngay trên trình duyệt của bạn. Giọng nói do trình duyệt xử lý, PalSpeak không lưu bản ghi âm. Khi dùng chế độ AI, câu trả lời dạng chữ và nội dung CV/JD được gửi tới nhà cung cấp AI để xử lý.'],
-  ['Nhà trường xem được những gì?', 'Số liệu tổng hợp theo lớp: số buổi luyện, điểm trung bình theo tiêu chí, sinh viên cần hỗ trợ. Nhà trường không xem được nội dung câu trả lời.']
+  ['AI có thật sự chấm bài không?', AI_ENABLED && !AI_SIMULATED ? 'Có, khi bạn chọn chế độ AI. Mỗi kết quả đều ghi rõ do AI hay do quy tắc chấm, và AI vẫn có thể sai.' : 'Bản đang chạy này thì chưa: người phỏng vấn đi theo kịch bản và điểm là ước tính theo quy tắc. Mỗi kết quả đều ghi rõ cách chấm.'],
+  ['Dữ liệu của tôi được lưu ở đâu?', (ACCOUNTS ? 'Tài khoản Google lưu câu trả lời dạng chữ và điểm trên máy chủ PalSpeak để bạn xem trên mọi thiết bị; tải về hoặc xóa được bất cứ lúc nào. Tài khoản demo chỉ lưu trên trình duyệt.' : 'Ở bản thử nghiệm, tài khoản và tiến độ được lưu ngay trên trình duyệt của bạn.') + ' Giọng nói thường do trình duyệt xử lý; nếu cần gửi bản ghi âm lên máy chủ, app luôn hỏi trước. PalSpeak không lưu bản ghi âm. Khi dùng chế độ AI, câu trả lời dạng chữ và nội dung CV/JD được gửi tới nhà cung cấp AI để xử lý.'],
+  ['Nhà trường xem được những gì?', 'Chỉ khi sinh viên đồng ý vào lớp: tên, số buổi luyện, điểm theo tiêu chí và số chủ đề đã xong. Nhà trường không xem được câu trả lời, nội dung luyện nói hay CV.']
 ]
 
 const CAREER_ICON = { it: 'code', marketing: 'trend', finance: 'coins', sales: 'briefcase' }
@@ -121,7 +124,7 @@ export default function LandingPage() {
             <span className="hero-eyebrow"><Icon name="sparkles" size={14} /> Luyện phỏng vấn Intern & Fresher cho nhiều ngành nghề</span>
             <h1>Tập phỏng vấn với AI <em>trước khi</em> gặp nhà tuyển dụng thật</h1>
             <p>
-              Phỏng vấn mô phỏng theo đúng trình tự tại doanh nghiệp Việt Nam ở các ngành IT, Marketing, Tài chính – Kế toán và Kinh doanh, nói bằng giọng thật,
+              Phỏng vấn mô phỏng theo trình tự thường gặp ở các ngành IT, Marketing, Tài chính – Kế toán và Kinh doanh, gõ hoặc nói qua micro,
               nhận phản hồi chỉ rõ từng câu cần sửa. Mỗi buổi chỉ 10–15 phút.
             </p>
             <div className="hero-cta">
@@ -216,6 +219,7 @@ export default function LandingPage() {
             </ul>
           </div>
           <div className="preview-card card">
+            <p className="muted small">Hình minh họa</p>
             <div className="preview-top">
               <ScoreRing value={6.8} size={112} />
               <RadarChart size={200} data={[{ label: 'Relevance', value: 7.5 }, { label: 'Clarity', value: 7 }, { label: 'Structure', value: 6 }]} />
@@ -253,7 +257,7 @@ export default function LandingPage() {
             <article className="audience card accent">
               <span className="feature-icon"><Icon name="school" size={22} /></span>
               <h3>Phòng hỗ trợ việc làm của trường</h3>
-              <p>Cung cấp công cụ luyện phỏng vấn cho hàng nghìn sinh viên với đội ngũ nhỏ.</p>
+              <p>Cho cả lớp cùng luyện, đội ngũ nhỏ vẫn biết em nào cần giúp thêm.</p>
               <ul className="ticks">
                 <li><Icon name="check" size={16} /> Bảng theo dõi theo lớp và theo tiêu chí</li>
                 <li><Icon name="check" size={16} /> Danh sách sinh viên cần hỗ trợ thêm</li>
@@ -287,11 +291,11 @@ export default function LandingPage() {
               <span className="plan-tag">B2B</span>
               <h3>Nhà trường</h3>
               <p className="price">Liên hệ</p>
-              <p className="muted">Theo số lượng sinh viên, có gói thử nghiệm.</p>
+              <p className="muted">Đang tìm trường thử nghiệm, tài khoản do nhóm PalSpeak duyệt.</p>
               <ul className="ticks">
-                <li><Icon name="check" size={16} /> Toàn bộ sinh viên dùng đầy đủ tính năng AI</li>
+                <li><Icon name="check" size={16} /> Mã mời theo lớp, sinh viên đồng ý mới chia sẻ</li>
                 <li><Icon name="check" size={16} /> Bảng điều khiển theo lớp, xuất báo cáo</li>
-                <li><Icon name="check" size={16} /> Hỗ trợ tổ chức ngày phỏng vấn thử</li>
+                <li><Icon name="check" size={16} /> Không xem câu trả lời hay CV của sinh viên</li>
               </ul>
               <button className="btn btn-accent" onClick={() => tryDemo('school')} disabled={busy}>Xem bản demo</button>
             </article>

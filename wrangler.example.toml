@@ -1,0 +1,13 @@
+# Mẫu cấu hình Cloudflare Pages + D1. Chép thành wrangler.toml rồi điền database_id (lệnh: npx wrangler d1 create palspeak).
+# CẢNH BÁO: khi có file wrangler.toml, Cloudflare lấy cấu hình từ file này và khóa phần tương ứng trên dashboard.
+# Dự án đã cấu hình trên dashboard thì chạy trước: npx wrangler pages download config <tên dự án>
+# Secret (AI_API_KEY, GOOGLE_CLIENT_SECRET...) KHÔNG ghi ở đây, đặt bằng: npx wrangler pages secret put <TÊN>
+name = "palspeak"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "palspeak"
+database_id = "ĐIỀN-ID-CƠ-SỞ-DỮ-LIỆU"
+migrations_dir = "migrations"

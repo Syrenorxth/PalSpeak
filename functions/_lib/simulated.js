@@ -4,8 +4,15 @@
 import { careerOf, modelAnswerFor } from '../../src/data/content.js'
 import { demoAnalyze } from '../../src/lib/cvRules.js'
 import { CLOSING, FOLLOW_UPS, followUpReason } from '../../src/lib/mockEngine.js'
+import { FREE_CLOSING, turnsOf } from '../../src/data/speaking.js'
+import { analyzeSpeaking } from '../../src/lib/fluency.js'
 import { analyzeSentences, scoreAnswer } from '../../src/lib/scoring.js'
 import { answerOf, partsOf } from './interview.js'
+
+const FREE_LINES = [
+  'That sounds interesting! Can you tell me more about it?', 'I see. How did you feel about that?', 'Why is that important to you?',
+  'What would you like to do next?', 'Do your friends think the same way?'
+]
 
 const TASKS = {
   reply({ setup, turns, state }) {
@@ -40,6 +47,23 @@ const TASKS = {
     return {
       role: a.role, company: a.company, career: a.careerId, level: a.level, match: a.match, summary: a.summary,
       strengths: a.strengths, gaps: a.gaps, jd_summary: a.jdSummary, cv_summary: a.cvSummary, questions: a.plan
+    }
+  },
+
+  speakingReply({ activity, item, turns, last }) {
+    const n = turns.filter((t) => t.who === 'me').length
+    if (activity === 'roleplay') return { text: item.partner[Math.min(n, turnsOf(activity, item))] }
+    return { text: last ? FREE_CLOSING : FREE_LINES[(n - 1) % FREE_LINES.length] }
+  },
+
+  speakingEvaluate({ activity, item, turns }) {
+    const { grammar, vocabulary } = analyzeSpeaking({ activity, item, turns })
+    return {
+      grammar,
+      vocabulary: vocabulary.repeated.map(({ word, suggest }) => ({ word, suggest })),
+      strengths: vocabulary.used.length ? [`Đã dùng được: ${vocabulary.used.join(', ')}.`] : [],
+      improvements: ['Nhận xét này do AI mô phỏng tạo theo quy tắc, không phải AI thật.'],
+      sample: ''
     }
   }
 }

@@ -8,8 +8,11 @@ export const test = base.extend({
   page: async ({ page, baseURL }, use) => {
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
+    // Bản preview áp dụng thật chính sách nội dung (public/_headers): vi phạm ở bất kỳ bài nào cũng là lỗi.
+    page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push(m.text()) })
     await page.route((url) => url.origin !== new URL(baseURL).origin, (route) => route.abort())
     await page.route('**/api/**', (route) => {
+      if (route.request().url().endsWith('/api/errors')) return route.fulfill({ status: 204 })
       errors.push(`Gọi API ngoài dự kiến: ${route.request().url()}`)
       return route.abort()
     })

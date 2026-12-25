@@ -32,7 +32,13 @@ export default function OnboardingPage() {
 
   const finish = async () => {
     setBusy(true)
-    await updateUser({ ...form, onboarded: true })
+    try {
+      await updateUser({ ...form, onboarded: true })
+    } catch (e) {
+      toast(e.message, 'warn')
+      setBusy(false)
+      return
+    }
     toast('Hồ sơ đã sẵn sàng. Bắt đầu buổi luyện đầu tiên nhé!', 'success')
     navigate('/dashboard')
   }
@@ -75,10 +81,10 @@ export default function OnboardingPage() {
                 </select>
               </label>
             </div>
-            <label className="field">
-              <span>Mã lớp do nhà trường cấp <small>(không bắt buộc)</small></span>
+            {!user.remote && <label className="field">
+              <span>Mã lớp do nhà trường cấp <small>(không bắt buộc, chỉ minh họa ở bản này)</small></span>
               <input value={form.classCode} onChange={(e) => set('classCode', e.target.value.toUpperCase())} placeholder="Ví dụ: KTPM-K18" />
-            </label>
+            </label>}
           </div>
         )}
 
@@ -89,13 +95,13 @@ export default function OnboardingPage() {
             <span className="field-label">Ngành bạn muốn ứng tuyển</span>
             <div className="chips">
               {CAREERS.map((c) => (
-                <button key={c.id} type="button" className={`chip ${form.career === c.id ? 'on' : ''}`} onClick={() => setForm((f) => ({ ...f, career: c.id, companyKind: '' }))}>{c.name}</button>
+                <button key={c.id} type="button" aria-pressed={form.career === c.id} className={`chip ${form.career === c.id ? 'on' : ''}`} onClick={() => setForm((f) => ({ ...f, career: c.id, companyKind: '' }))}>{c.name}</button>
               ))}
             </div>
             <span className="field-label">Vị trí ứng tuyển</span>
             <div className="choice-row">
               {[['Intern', 'Sinh viên chưa có kinh nghiệm đi làm'], ['Fresher', 'Mới tốt nghiệp hoặc dưới 1 năm kinh nghiệm']].map(([p, d]) => (
-                <button key={p} type="button" className={`pick ${form.position === p ? 'on' : ''}`} onClick={() => set('position', p)}>
+                <button key={p} type="button" aria-pressed={form.position === p} className={`pick ${form.position === p ? 'on' : ''}`} onClick={() => set('position', p)}>
                   <strong>{p}</strong>
                   <small>{d}</small>
                 </button>
@@ -104,7 +110,7 @@ export default function OnboardingPage() {
             <span className="field-label">Loại công ty bạn nhắm tới</span>
             <div className="chips">
               {companiesOf(form.career).map((c) => (
-                <button key={c.id} type="button" className={`chip ${form.companyKind === c.kind ? 'on' : ''}`} onClick={() => set('companyKind', c.kind)}>{c.kind}</button>
+                <button key={c.id} type="button" aria-pressed={form.companyKind === c.kind} className={`chip ${form.companyKind === c.kind ? 'on' : ''}`} onClick={() => set('companyKind', c.kind)}>{c.kind}</button>
               ))}
             </div>
             <div className="field-grid">
@@ -127,7 +133,7 @@ export default function OnboardingPage() {
             <span className="field-label">Ngôn ngữ phỏng vấn mặc định</span>
             <div className="choice-row">
               {[['en', 'English', 'Sát với công ty gia công và công ty nước ngoài'], ['vi', 'Tiếng Việt', 'Phù hợp khi mới bắt đầu luyện']].map(([k, t, d]) => (
-                <button key={k} type="button" className={`pick ${form.prefs.language === k ? 'on' : ''}`} onClick={() => setPref('language', k)}>
+                <button key={k} type="button" aria-pressed={form.prefs.language === k} className={`pick ${form.prefs.language === k ? 'on' : ''}`} onClick={() => setPref('language', k)}>
                   <strong>{t}</strong>
                   <small>{d}</small>
                 </button>

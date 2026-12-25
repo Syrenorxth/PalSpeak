@@ -4,10 +4,12 @@ import { tone } from '../components/ScoreBar.jsx'
 import { EmptyState } from '../components/Feedback.jsx'
 import Icon from '../components/Icons.jsx'
 import Mascot from '../components/Mascot.jsx'
+import ImportHistory from '../components/ImportHistory.jsx'
 import ResumeBanner from '../components/ResumeBanner.jsx'
 import { Link } from '../router.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { TOPICS, PERSONAS, DEFAULT_CAREER, careerById, companiesOf, defaultPersonaOf } from '../data/content.js'
+import { topicOfDay } from '../data/speaking.js'
 import { BADGES } from '../lib/achievements.js'
 import { statsOf, levelOf, isCompanyUnlocked, isTopicUnlocked, doneKey, sessionLabel } from '../lib/progress.js'
 import { greeting, givenName, daysUntil, fromNow, fmtShort, score1 } from '../lib/format.js'
@@ -46,11 +48,13 @@ export default function DashboardPage() {
   const countdown = daysUntil(user.interviewDate)
   const chartPoints = [...progress.history].reverse().slice(-10).map((h) => ({ label: fmtShort(h.at), value: h.avg }))
   const weakest = stats.sessions ? Object.entries(stats.criteria).sort((a, b) => a[1] - b[1])[0] : null
+  const today = topicOfDay(progress.speaking[0]?.level || 'a2')
   const recentBadges = BADGES.filter((b) => progress.badges?.[b.id]).sort((a, b) => progress.badges[b.id].localeCompare(progress.badges[a.id])).slice(0, 4)
 
   return (
     <AppShell title={`${greeting()}, ${givenName(user.name)}`} subtitle={user.target || 'Sẵn sàng cho buổi luyện hôm nay chưa?'}>
       <ResumeBanner />
+      <ImportHistory />
       {countdown !== null && countdown >= 0 && (
         <div className="banner">
           <Icon name="calendar" />
@@ -116,6 +120,16 @@ export default function DashboardPage() {
           </div>
         </section>
       </div>
+
+      <section className="card speak-teaser">
+        <span className="stat-icon accent"><Icon name="mic" /></span>
+        <div>
+          <span className="kicker">Luyện nói tiếng Anh hôm nay</span>
+          <p lang="en"><strong>{today.text}</strong></p>
+          <small className="muted">{progress.speaking.length ? `Bạn đã luyện nói ${progress.speaking.length} buổi.` : 'Chỉ cần nói khoảng một phút.'}</small>
+        </div>
+        <Link to={`/speaking?activity=topic&item=${today.id}`} className="btn btn-primary">Nói ngay</Link>
+      </section>
 
       {stats.sessions === 0 ? (
         <div className="card">

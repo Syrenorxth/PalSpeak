@@ -45,7 +45,9 @@ export function downloadFile(name, content, type = 'text/plain') {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+// Ô chữ bắt đầu bằng = + - @ bị Excel hiểu là công thức (tên lớp, tên sinh viên do người khác nhập): thêm dấu ' phía trước.
 export function toCsv(rows) {
-  const esc = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`
+  const safe = (v) => (typeof v === 'string' && /^[\s]*[=+\-@\t\r]/.test(v) ? `'${v}` : v)
+  const esc = (v) => `"${String(safe(v) ?? '').replaceAll('"', '""')}"`
   return '﻿' + rows.map((r) => r.map(esc).join(',')).join('\n')
 }

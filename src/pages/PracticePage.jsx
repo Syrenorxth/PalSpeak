@@ -38,7 +38,7 @@ function initialFrom(query, progress) {
 }
 
 export default function PracticePage({ query }) {
-  const { user, progress, setProgress, toast } = useApp()
+  const { user, progress, setProgress, sync, toast } = useApp()
   const prefs = { ...DEFAULT_PREFS, ...user.prefs }
   const [init] = useState(() => initialFrom(query, progress))
   const session = useInterviewSession({ wantsResume: Boolean(query.resume), accepts: (d) => !isCvDraft(d) })
@@ -86,11 +86,12 @@ export default function PracticePage({ query }) {
     const { progress: next, earned } = completeLesson(progress, setup.topicId)
     if (earned) toast(`+${earned} điểm rèn luyện vì đã học trước`, 'success')
     setProgress(awardBadges(next).progress)
+    if (earned) sync({ type: 'lesson', lesson: setup.topicId })
     startInterview()
   }
 
-  const finishInterview = (evaluation) => {
-    session.finish(evaluation, { companyId: setup.companyId, careerId: careerOf(setup.companyId), topicId: setup.topicId })
+  const finishInterview = (evaluation, record) => {
+    session.finish(evaluation, { companyId: setup.companyId, careerId: careerOf(setup.companyId), topicId: setup.topicId }, record)
     go('feedback')
   }
 

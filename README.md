@@ -7,7 +7,8 @@ Sinh viên chọn ngành (**IT, Marketing, Tài chính – Kế toán, Kinh doan
 (gõ phím hoặc nói qua micro). Cuối buổi, PalSpeak chấm theo 3 tiêu chí, chỉ rõ câu nào nói chưa tốt và đưa câu trả lời mẫu.
 
 > Đây là bản **"giống hoàn chỉnh"**: có đủ các trang của một sản phẩm thật (trang chủ, đăng nhập, tổng quan, lịch sử,
-> trang nhà trường...), nhưng **chưa có máy chủ**. Tài khoản và tiến độ được lưu ngay trên trình duyệt của từng máy.
+> trang nhà trường...), chạy được ngay **không cần máy chủ**: tài khoản và tiến độ lưu trên trình duyệt của từng máy.
+> Khi triển khai có thể bật thêm tài khoản Google lưu trên máy chủ, xem [docs/VAN-HANH.md](docs/VAN-HANH.md).
 
 ---
 
@@ -123,7 +124,7 @@ Tài khoản và tiến độ lưu riêng trên từng máy, nên trên điện 
 |---|---|---|
 | Khi nào dùng | Mặc định khi chưa có API key. Hợp để trình chiếu vì không phụ thuộc mạng. | Khi muốn trải nghiệm đầy đủ. |
 | Người phỏng vấn | Đi theo kịch bản soạn sẵn, hỏi đào sâu theo quy tắc. | Câu hỏi chính giữ nguyên văn; AI viết lời dẫn theo vai và câu đào sâu dựa trên chính câu bạn vừa trả lời. |
-| Chấm điểm | **Điểm ước tính** theo quy tắc: từ ngữ đúng chủ đề, độ dài, cấu trúc câu. Câu lạc đề hoặc nhồi từ khóa dưới 5 điểm. | AI chấm và nhận xét chi tiết. |
+| Chấm điểm | **Điểm ước tính** theo quy tắc: từ ngữ đúng chủ đề, độ dài, cấu trúc câu. Phần lớn câu lạc đề hoặc nhồi từ khóa bị chấm dưới 5, nhưng quy tắc chỉ nhìn chữ nên vẫn có thể bỏ sót. | AI chấm và nhận xét chi tiết. |
 | Câu trả lời mẫu | Câu mẫu soạn sẵn. | AI viết lại dựa trên kinh nghiệm bạn đã kể. |
 | Cần gì | Không cần gì. | API key (OpenAI hoặc Google Gemini) và mạng Internet. |
 
@@ -145,13 +146,13 @@ và điểm tính theo quy tắc. App luôn ghi nhãn **AI mô phỏng** và **�
 3. Tắt app (`Ctrl + C`) rồi chạy lại `npm run dev`. App chỉ đọc file `.env` lúc khởi động.
 
 API key và toàn bộ lời nhắc cho AI chỉ nằm ở máy chủ (`functions/`, được `vite.config.js` dùng lại khi chạy trên máy). Trình duyệt chỉ gửi lựa chọn và câu trả lời
-tới `/api/interview/reply`, `/api/interview/evaluate`, `/api/cv/analyze` nên **không nhìn thấy key** và không sửa được luật chấm.
+tới các API trong `functions/api` (phỏng vấn, CV, luyện nói) nên **không nhìn thấy key** và không sửa được luật chấm.
 Khi đưa lên mạng, các hàm này chạy trên Cloudflare (xem mục 13).
 **Tuyệt đối không** đưa file `.env` lên GitHub hay gửi cho người khác (file này đã nằm trong `.gitignore`).
 
 ## 6. Giọng nói và ngôn ngữ phỏng vấn
 
-Giọng nói dùng **Web Speech API** có sẵn trong trình duyệt: miễn phí, không cần API key, không cài thêm gì.
+Mặc định giọng nói dùng **Web Speech API** có sẵn trong trình duyệt: miễn phí, không cần API key, không cài thêm gì.
 
 - **Đọc câu hỏi (Text-to-Speech):** người phỏng vấn tự đọc câu hỏi thành tiếng (bật/tắt ở bước Thiết lập).
   Có nút **Nghe lại** để nghe câu hỏi lần nữa, và nút **Nghe mẫu** ở câu trả lời mẫu. Đồng hồ tạm dừng trong lúc đang đọc.
@@ -160,6 +161,30 @@ Giọng nói dùng **Web Speech API** có sẵn trong trình duyệt: miễn ph�
 - **Ngôn ngữ:** mặc định phỏng vấn bằng **tiếng Anh** (câu hỏi, câu đào sâu, câu mẫu, giọng đọc en-US) vì nhiều doanh nghiệp, nhất là công ty nước ngoài,
   phỏng vấn một phần bằng tiếng Anh. Phần **nhận xét luôn bằng tiếng Việt**. Có thể đổi sang tiếng Việt ở bước Thiết lập
   hoặc đặt mặc định trong **Hồ sơ & cài đặt**.
+
+- **Khi im lặng:** micro tự nghe tiếp, không bị tắt lúc bạn dừng lại suy nghĩ.
+
+### Giọng nói qua máy chủ (tùy chọn)
+
+Safari và Firefox không có sẵn nhận diện giọng nói. Có thể bật **Cloudflare Workers AI** để các trình duyệt này cũng dùng được micro, và để câu tiếng Anh được đọc bằng giọng tự nhiên hơn:
+
+1. Điền `CLOUDFLARE_ACCOUNT_ID` và `CLOUDFLARE_API_TOKEN` vào `.env` (cách tạo token ghi trong `.env.example`), rồi chạy lại app.
+2. Lần đầu bấm micro, app hỏi đồng ý ghi âm. Từ chối thì vẫn luyện bằng cách gõ.
+
+Token chỉ nằm ở máy chủ. Bản ghi âm không được lưu. Mỗi ngày có trần số giây nhận diện và số ký tự đọc; hết trần thì app quay về giọng của trình duyệt hoặc gõ phím.
+Phần này đã kiểm thử với dịch vụ giả lập, **chưa kiểm thử với token Cloudflare thật**. Giọng đọc của Cloudflare chỉ có tiếng Anh; tiếng Việt luôn dùng giọng của trình duyệt.
+
+### Luyện nói tiếng Anh
+
+| Hoạt động | Làm gì | Không cần mạng |
+|---|---|---|
+| Chủ đề hằng ngày | Nói 40–90 giây về một câu hỏi, mỗi ngày một câu mới | Có |
+| Đóng vai nơi làm việc | 4 lượt trò chuyện với đồng nghiệp, quản lý, khách hàng | Có (kịch bản soạn sẵn) |
+| Nghe và nói lại | Nghe 5 câu, nói lại, xem từ nào bị thiếu | Có |
+| Trò chuyện tự do | 6 lượt với người bạn AI | Không, cần chế độ AI |
+
+Có ba trình độ A2, B1, B2. Nhận xét gồm ngữ pháp, từ vựng, tốc độ nói và từ đệm. Tất cả là **ước tính từ phần chữ đã nhận diện, không phải điểm phát âm**.
+Ở chế độ demo, ngữ pháp chỉ kiểm tra khoảng 18 lỗi phổ biến. Buổi luyện nói lưu riêng, không cộng điểm rèn luyện và không đổi điểm phỏng vấn.
 
 ## 7. Các trang trong app
 
@@ -170,10 +195,11 @@ Giọng nói dùng **Web Speech API** có sẵn trong trình duyệt: miễn ph�
 | Tạo hồ sơ | `#/onboarding` | 3 bước: trường & chuyên ngành → mục tiêu & ngày phỏng vấn → tùy chọn luyện tập |
 | Tổng quan | `#/dashboard` | Điểm, chuỗi ngày luyện, buổi luyện được gợi ý, biểu đồ điểm, biểu đồ 3 tiêu chí, lộ trình doanh nghiệp, đếm ngược ngày phỏng vấn |
 | Luyện phỏng vấn | `#/practice` | Ngành → doanh nghiệp → thiết lập → học trước → phỏng vấn → kết quả |
-| Lịch sử & tiến bộ | `#/history` | Biểu đồ điểm, so sánh lần đầu với lần gần nhất, lọc theo doanh nghiệp/chủ đề, xuất CSV |
+| Luyện nói tiếng Anh | `#/speaking`, `#/speaking/<mã buổi>` | Bốn hoạt động luyện nói ở ba trình độ, nhận xét từng buổi |
+| Lịch sử & tiến bộ | `#/history` | Hai thẻ Phỏng vấn và Luyện nói. Biểu đồ điểm, so sánh lần đầu với lần gần nhất, lọc theo doanh nghiệp/chủ đề, xuất CSV |
 | Xem lại một buổi | `#/history/<mã buổi>` | Toàn bộ kết quả chi tiết của buổi đó |
 | Thư viện | `#/library` | Bài học, ngân hàng câu hỏi (có dàn ý và câu mẫu nghe được), 3 người phỏng vấn, mẹo hỏi lại nhà tuyển dụng |
-| Huy hiệu | `#/achievements` | Cấp độ hiện tại và 13 huy hiệu |
+| Huy hiệu | `#/achievements` | Cấp độ hiện tại và 15 huy hiệu |
 | Hồ sơ & cài đặt | `#/profile` | Sửa hồ sơ, tùy chọn mặc định, giao diện sáng/tối, chế độ trình bày, tải dữ liệu, xóa tiến độ, xóa tài khoản |
 | Nhà trường | `#/school` | Tổng quan: sinh viên đã kích hoạt, số buổi theo tuần, điểm theo tiêu chí, sinh viên cần hỗ trợ |
 | | `#/school/students` | Danh sách sinh viên, tìm kiếm, lọc theo lớp, xuất CSV |
@@ -269,11 +295,18 @@ Ngoài điểm, mỗi câu còn có:
 
 **Cấp độ:** Tân binh (0) → Ứng viên tiềm năng (60) → Ứng viên vững vàng (150) → Sẵn sàng đi làm (300).
 
-**Huy hiệu (13 cái):** buổi đầu tiên, học trước, học đủ 3 bài, phỏng vấn bằng tiếng Anh, trả lời bằng micro,
+**Huy hiệu (15 cái):** buổi đầu tiên, học trước, học đủ 3 bài, phỏng vấn bằng tiếng Anh, trả lời bằng micro,
 bật giới hạn thời gian, đạt 8.0 trở lên, tăng 1 điểm so với lần đầu, 5 buổi, chuỗi 3 ngày liên tiếp,
-mở doanh nghiệp cấp Trung bình, mở doanh nghiệp cấp Nâng cao, hoàn thành cả 3 chủ đề ở một doanh nghiệp.
+mở doanh nghiệp cấp Trung bình, mở doanh nghiệp cấp Nâng cao, hoàn thành cả 3 chủ đề ở một doanh nghiệp,
+buổi luyện nói đầu tiên, thử ba hoạt động luyện nói. Chuỗi ngày tính cả ngày luyện nói.
 
 ## 10. Dữ liệu được lưu ở đâu
+
+**Khi bản triển khai bật đăng nhập Google:** hồ sơ, câu trả lời dạng chữ, điểm và nhận xét của tài khoản Google nằm trên Cloudflare D1, xem được trên mọi thiết bị,
+tải về hoặc xóa được trong **Hồ sơ & cài đặt**. Máy chủ tự tính điểm. Mất mạng thì buổi vừa luyện được giữ trên trình duyệt và tự gửi lại.
+Tài khoản demo không bao giờ gửi dữ liệu luyện tập vào cơ sở dữ liệu.
+
+**Mặc định (chưa bật) và với tài khoản demo:**
 
 - Tài khoản, hồ sơ, tiến độ, lịch sử được lưu trong **localStorage của trình duyệt**, riêng cho từng tài khoản.
   Không gửi lên máy chủ nào của PalSpeak.
@@ -294,7 +327,7 @@ mở doanh nghiệp cấp Trung bình, mở doanh nghiệp cấp Nâng cao, hoà
 | `npm install` báo lỗi | Kiểm tra mạng; xóa thư mục `node_modules` rồi chạy lại `npm install`. |
 | Trang trắng, không hiện gì | Chạy `git pull` để lấy code mới nhất (lỗi trang trắng trên Chrome bản mới đã được sửa). Nếu vẫn trắng, bấm `F12` → tab **Console**, chụp màn hình lỗi màu đỏ gửi nhóm. |
 | Địa chỉ không phải `5173` | Cổng 5173 đang bị chiếm (thường do đang chạy app ở một Terminal khác). Dùng địa chỉ Terminal hiện ra, hoặc tắt Terminal cũ. |
-| Nút micro bị mờ | Đang dùng trình duyệt không hỗ trợ (Firefox, Safari...). Mở bằng Chrome hoặc Edge. |
+| Nút micro bị mờ | Đang dùng trình duyệt không hỗ trợ (Firefox, Safari...). Mở bằng Chrome hoặc Edge, hoặc bật giọng nói qua máy chủ (mục 6). |
 | Bấm micro báo chưa được cấp quyền | Bấm biểu tượng ổ khóa cạnh thanh địa chỉ → cho phép **Micro** → tải lại trang. |
 | Micro báo "không nghe thấy giọng nói" | Kiểm tra micro/tai nghe, nói to và gần hơn; nhận diện giọng nói cần mạng Internet. |
 | Không nghe thấy câu hỏi được đọc | Kiểm tra loa, bật lại **Đọc câu hỏi thành tiếng** ở bước Thiết lập; máy cần có giọng đọc tiếng Anh/tiếng Việt. |
@@ -319,14 +352,32 @@ PalSpeak/
 ├── .github/workflows/ci.yml   # Tự kiểm tra khi push lên main hoặc mở pull request
 ├── tests/                     # unit/ (logic) và e2e/ (giao diện trên trình duyệt)
 ├── scoring/                   # 40 câu trả lời mẫu và chỗ đặt điểm của người chấm (npm run scoring)
+├── public/_headers            # Tiêu đề bảo mật và chính sách nội dung (CSP) cho Cloudflare Pages
+├── migrations/                # Cấu trúc cơ sở dữ liệu Cloudflare D1
+├── wrangler.example.toml      # Mẫu cấu hình Cloudflare
+├── docs/VAN-HANH.md           # Triển khai, sao lưu, xử lý sự cố
+├── scripts/localApi.js, localDb.js # Chạy API và cơ sở dữ liệu trên máy
+├── scripts/school.js          # In câu SQL để duyệt hoặc thu hồi nhà trường
 ├── scripts/scoring.js         # So sánh điểm của app với điểm của người chấm
 ├── functions/                 # Máy chủ, chạy trên Cloudflare
 │   ├── api/interview/         # reply.js: lượt nói tiếp theo; evaluate.js: chấm điểm cả buổi
 │   ├── api/cv/analyze.js      # Quét CV và JD
+│   ├── api/speaking/          # Luyện nói: reply.js (người đối thoại), evaluate.js (nhận xét)
+│   ├── api/auth/, me/, sessions/ # Đăng nhập Google, hồ sơ, tải và xóa dữ liệu, buổi luyện
+│   ├── api/school/            # Số liệu nhà trường, lớp và mã mời, vào và rời lớp
+│   ├── api/speech/            # transcribe.js (nói thành chữ), synthesize.js (đọc thành tiếng), assess.js (chấm phát âm)
 │   └── _lib/
 │       ├── guard.js           # Kiểm tra mã truy cập, nguồn gọi, giới hạn lượt gọi
+│       ├── users.js           # Phiên đăng nhập, tài khoản, hồ sơ
+│       ├── store.js           # Lưu buổi luyện, tự tính điểm và tiến độ
+│       ├── school.js          # Số liệu nhà trường (không đọc câu trả lời)
+│       ├── google.js          # Đăng nhập Google
+│       ├── http.js            # Đọc yêu cầu, trả JSON, chống giả mạo yêu cầu
 │       ├── provider.js        # Gọi AI, kiểm tra kết quả, tự gọi lại một lần
 │       ├── simulated.js       # AI mô phỏng
+│       ├── speech.js          # Dịch vụ giọng nói Cloudflare Workers AI
+│       ├── pronunciation.js   # Chấm phát âm qua Azure Speech
+│       ├── speaking.js        # Kiểm tra dữ liệu buổi luyện nói
 │       ├── prompts.js         # Toàn bộ lời nhắc cho AI
 │       ├── interview.js       # Kiểm tra dữ liệu gửi lên, xác định đang ở câu nào
 │       └── errors.js          # Lỗi có thông báo cho người dùng
@@ -337,14 +388,16 @@ PalSpeak/
     ├── styles.css             # Toàn bộ giao diện; biến màu ở đầu file
     ├── context/
     │   └── AppContext.jsx     # Tài khoản, tiến độ, giao diện sáng/tối, thông báo
-    ├── services/              # TẦNG GIẢ LẬP MÁY CHỦ – sau này thay bằng gọi API
+    ├── services/              # Lưu trên trình duyệt, và remote.js cho tài khoản trên máy chủ
+    │   ├── remote.js          # Tài khoản trên máy chủ: hàng đợi gửi, tải chi tiết, nhập lịch sử cũ
     │   ├── auth.js            # Đăng ký, đăng nhập, tài khoản demo
     │   ├── drafts.js          # Bản nháp của buổi phỏng vấn đang dở
     │   ├── demoSeed.js        # 4 buổi luyện mẫu cho tài khoản sinh viên demo
-    │   ├── schoolData.js      # Dữ liệu mẫu nhà trường + chỉ số thử nghiệm
+    │   ├── schoolData.js      # Dữ liệu mẫu cho tài khoản nhà trường demo
     │   └── storage.js         # Đọc/ghi localStorage
     ├── data/
     │   ├── content.js         # Ngành, doanh nghiệp, người phỏng vấn, bài học, câu hỏi, câu mẫu
+    │   ├── speaking.js        # Chủ đề, tình huống, câu mẫu của phần luyện nói
     │   └── rubric.js          # Tiêu chí, trọng số, ngưỡng và phiên bản cách chấm
     ├── lib/
     │   ├── mockEngine.js      # Chế độ demo: kịch bản phỏng vấn
@@ -358,9 +411,13 @@ PalSpeak/
     │   ├── cvJd.js            # Đọc file CV/JD, quét bằng AI hoặc từ khóa
     │   ├── cvRules.js         # So khớp CV với JD theo từ khóa (máy chủ dùng chung)
     │   ├── text.js            # Hàm xử lý chữ dùng chung
-    │   ├── speech.js          # Đọc thành tiếng và nói thành chữ (Web Speech API)
+    │   ├── speech.js          # Đọc thành tiếng và nói thành chữ (trình duyệt hoặc máy chủ)
+    │   ├── recorder.js        # Ghi âm thành WAV 16 kHz
+    │   ├── consent.js         # Đồng ý ghi âm
+    │   ├── fluency.js         # Tốc độ, từ đệm, ngữ pháp, từ vựng, so sánh câu nói lại
+    │   ├── speakingEngine.js  # Buổi luyện nói: demo hoặc AI
     │   ├── progress.js        # Điểm rèn luyện, mở khóa, lịch sử, cấp độ, thống kê
-    │   ├── achievements.js    # 13 huy hiệu
+    │   ├── achievements.js    # 15 huy hiệu
     │   └── format.js          # Định dạng ngày giờ, xuất CSV
     ├── components/            # Thành phần dùng chung
     │   ├── Layout.jsx         # Khung trang: thanh bên, thanh trên, đầu/cuối trang chủ
@@ -395,13 +452,7 @@ PalSpeak/
 
 **Đổi màu giao diện:** sửa biến `--brand` (tím), `--accent` (cam) và các biến khác ở đầu `src/styles.css`.
 
-**Khi làm bản hoàn chỉnh có máy chủ:**
-
-- Thay các hàm trong `src/services/` (đang đọc/ghi localStorage) bằng lời gọi API. Các hàm đã trả về Promise nên giao diện gần như không phải sửa.
-- `loadProgress` / `saveProgress` trong `src/lib/progress.js` cũng chuyển sang API.
-- Xác thực và băm mật khẩu phải làm ở máy chủ (bản này chỉ mô phỏng).
-- `services/schoolData.js` đang sinh dữ liệu mẫu; bản thật lấy sinh viên theo mã lớp từ máy chủ.
-- Khi cần database thật, dùng **Cloudflare D1** (cùng nền tảng với hosting) để toàn bộ web vẫn nằm một chỗ.
+**Bật tài khoản thật, sao lưu, phát hành:** xem [docs/VAN-HANH.md](docs/VAN-HANH.md).
 
 **Đưa lên mạng bằng Cloudflare Pages (một nơi cho cả web, gói miễn phí):**
 
@@ -445,6 +496,9 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
+`npm run test:e2e` có quét trợ năng tự động (axe), luyện chỉ bằng bàn phím và bề ngang 320 px. `npm run preview` áp dụng thật chính sách nội dung trong `public/_headers`,
+nên khi thêm dịch vụ bên ngoài phải sửa file đó.
+
 Lệnh `playwright install` chỉ cần chạy lần đầu. `npm run scoring` so sánh điểm của app với điểm người chấm (xem `scoring/README.md`).
 
 ## 14. Phạm vi MVP
@@ -452,10 +506,12 @@ Lệnh `playwright install` chỉ cần chạy lần đầu. `npm run scoring` s
 **Có trong bản này:** 4 ngành (IT, Marketing, Tài chính – Kế toán, Kinh doanh) · Intern, Fresher · 12 doanh nghiệp mô phỏng · 3 chủ đề · 3 vai nhà tuyển dụng mỗi ngành ·
 phỏng vấn bằng văn bản hoặc giọng nói · câu hỏi đào sâu, giới hạn thời gian, tình huống thay đổi ·
 phản hồi 3 tiêu chí, chỉ rõ lỗi từng câu, câu trả lời mẫu tối ưu · điểm rèn luyện, cấp độ, huy hiệu, mở khóa ·
-lịch sử và biểu đồ tiến bộ · tài khoản mô phỏng · bảng điều khiển nhà trường bản xem trước · khảo sát sau buổi.
+lịch sử và biểu đồ tiến bộ · luyện nói tiếng Anh · khảo sát sau buổi · tài khoản demo trên trình duyệt.
 
-**Để sau MVP:** đánh giá phát âm và ngữ điệu · thêm ngành (Nhân sự, Logistics, Du lịch – Khách sạn...) · cấp Junior/Senior ·
-máy chủ và đăng nhập thật (Cloudflare D1) · dữ liệu nhà trường thật · bảng xếp hạng.
+**Có, nhưng cần cấu hình máy chủ và chưa chạy với dịch vụ thật:** AI thật · đăng nhập Google và lịch sử trên máy chủ · lớp học và báo cáo nhà trường · giọng nói qua Cloudflare · chấm phát âm qua Azure.
+
+**Để sau MVP:** chấm phát âm cho câu trả lời tự do, ngữ điệu · thêm ngành (Nhân sự, Logistics, Du lịch – Khách sạn...) · cấp Junior/Senior ·
+bảng xếp hạng.
 
 ---
 

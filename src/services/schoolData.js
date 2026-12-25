@@ -1,9 +1,11 @@
 // Dữ liệu cho trang Nhà trường (B2B).
 // - sampleCohort(): dữ liệu MẪU của một khóa sinh viên, sinh cố định theo hạt giống
-//   để mỗi lần mở đều giống nhau. Bản thật sẽ lấy từ máy chủ theo mã lớp.
+//   để mỗi lần mở đều giống nhau. Chỉ tài khoản nhà trường demo thấy dữ liệu này;
+//   trường thật lấy số liệu từ máy chủ (functions/api/school).
 // - pilotMetrics(): chỉ số thử nghiệm MVP tính từ dữ liệu THẬT trên trình duyệt này.
 import { TOPICS } from '../data/content.js'
-import { loadProgress, trendKey } from '../lib/progress.js'
+import { metricsOf } from '../lib/pilot.js'
+import { loadProgress } from '../lib/progress.js'
 import { listUsers } from './auth.js'
 import { storage, newId } from './storage.js'
 
@@ -62,7 +64,8 @@ export function sampleCohort() {
       students.push({
         id: `${c.code}-${i + 1}`,
         name: `${pick(LAST)} ${pick(MIDDLE)} ${pick(FIRST)}`,
-        classCode: c.code,
+        classId: c.id,
+        className: c.code,
         activated,
         sessions,
         avg: sessions ? avg : null,
@@ -85,36 +88,16 @@ export function weakestOf(criteria) {
   return Object.entries(criteria).sort((a, b) => a[1] - b[1])[0][0]
 }
 
-// ---------- Chỉ số thử nghiệm MVP (mục 8 của tài liệu MVP) ----------
+// Trường không dùng bản demo mà cũng chưa nối máy chủ: không có số liệu nào, không hiện số liệu mẫu.
+export function localReport(user) {
+  if (user.demo) return { ...sampleCohort(), classes: loadClasses(), sample: true }
+  return { students: [], weeks: [], classes: loadClasses().filter((c) => !DEFAULT_CLASSES.some((d) => d.id === c.id)) }
+}
+
+// Chỉ số thử nghiệm MVP từ các tài khoản sinh viên trên trình duyệt này.
 export function pilotMetrics() {
-  const students = listUsers().filter((u) => u.role === 'student')
-  let started = 0
-  let finished = 0
-  let active = 0
-  let returning = 0
-  const gains = []
-  const surveys = []
-  for (const u of students) {
+  return metricsOf(listUsers().filter((u) => u.role === 'student').map((u) => {
     const p = loadProgress(u.id)
-    const real = p.history.filter((h) => !h.sample)
-    started += p.started || 0
-    finished += real.length
-    if (real.length >= 1) active += 1
-    if (real.length >= 2) returning += 1
-    const groups = {}
-    for (const h of [...real].reverse()) (groups[trendKey(h)] ||= []).push(h.avg)
-    Object.values(groups).forEach((g) => { if (g.length >= 2) gains.push(g[1] - g[0]) })
-    real.forEach((h) => { if (h.survey) surveys.push(h.survey) })
-  }
-  const pct = (a, b) => (b ? (a / b) * 100 : null)
-  return {
-    students: students.length,
-    finished,
-    surveys: surveys.length,
-    completion: pct(finished, started),
-    returning: pct(returning, active),
-    gain: gains.length ? gains.reduce((s, x) => s + x, 0) / gains.length : null,
-    helpful: pct(surveys.filter((s) => s.helpful >= 4).length, surveys.length),
-    realism: pct(surveys.filter((s) => s.realism >= 4).length, surveys.length)
-  }
+    return { started: p.started || 0, history: p.history.filter((h) => !h.sample) }
+  }))
 }

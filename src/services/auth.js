@@ -80,13 +80,14 @@ function createUser(data, password) {
   return user
 }
 
-export async function register({ name, email, password, role }) {
+// Đăng ký luôn tạo tài khoản sinh viên. Quyền nhà trường chỉ do nhóm PalSpeak duyệt (scripts/school.js).
+export async function register({ name, email, password }) {
   await delay()
   if (!name.trim()) throw new Error('Vui lòng nhập họ tên.')
   if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Email chưa đúng định dạng.')
   if (password.length < 6) throw new Error('Mật khẩu cần ít nhất 6 ký tự.')
   if (readUsers().some((u) => u.email === normalize(email))) throw new Error('Email này đã được đăng ký. Hãy đăng nhập.')
-  const user = createUser({ name: name.trim(), email, role }, password)
+  const user = createUser({ name: name.trim(), email, role: 'student' }, password)
   storage.set(SESSION, user.id)
   return publicUser(user)
 }

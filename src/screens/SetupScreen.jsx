@@ -14,16 +14,28 @@ export default function SetupScreen({ setup, progress, onChange, onLearn, onSkip
   const locked = topic?.lockedPersona && resolvePersona(topic.lockedPersona, career.id)
   const questions = topic.stages.length + (topic.situationChange ? 1 : 0)
 
+  // Người mới chưa cần chọn gì: thiết lập mặc định đã phù hợp, các lựa chọn nằm trong phần mở rộng.
+  const first = progress.history.length === 0
+  const Options = first ? 'details' : 'div'
+
   return (
     <section className="screen setup-layout">
       <div className="setup">
         <button className="link-back" onClick={onBack}><Icon name="arrowLeft" size={16} /> Doanh nghiệp</button>
+        {first && (
+          <div className="card quick-start">
+            <h2>Buổi đầu tiên của bạn</h2>
+            <p>{persona.name} sẽ hỏi {questions} câu bằng {setup.language === 'en' ? 'tiếng Anh' : 'tiếng Việt'}. Bạn có thể gõ hoặc nói. Trả lời ngắn cũng được, sau buổi bạn sẽ thấy nên sửa câu nào.</p>
+          </div>
+        )}
+        <Options className="setup-options">
+        {first && <summary>Đổi vị trí, chủ đề, người phỏng vấn, ngôn ngữ hoặc thời gian</summary>}
 
         <div className="card setup-block">
           <h3 className="block-title"><span className="block-num">1</span> Vị trí ứng tuyển</h3>
           <div className="chips">
             {company.positions.map((p) => (
-              <button key={p} className={`chip ${setup.position === p ? 'on' : ''}`} onClick={() => onChange({ position: p })}>{p}</button>
+              <button key={p} aria-pressed={setup.position === p} className={`chip ${setup.position === p ? 'on' : ''}`} onClick={() => onChange({ position: p })}>{p}</button>
             ))}
           </div>
           <p className="muted small">{POSITIONS[setup.position]}</p>
@@ -39,7 +51,7 @@ export default function SetupScreen({ setup, progress, onChange, onLearn, onSkip
                 <button
                   key={t.id}
                   disabled={!open}
-                  className={`option ${setup.topicId === t.id ? 'on' : ''} ${open ? '' : 'disabled'}`}
+                  aria-pressed={setup.topicId === t.id} className={`option ${setup.topicId === t.id ? 'on' : ''} ${open ? '' : 'disabled'}`}
                   onClick={() => onChange({ topicId: t.id, personaId: defaultPersonaOf(t, career.id) })}
                 >
                   <span className="option-num">{open ? `Chủ đề ${t.id}` : <><Icon name="lock" size={12} /> Chủ đề {t.id}</>}</span>
@@ -62,7 +74,7 @@ export default function SetupScreen({ setup, progress, onChange, onLearn, onSkip
                 <button
                   key={p.id}
                   disabled={off}
-                  className={`option persona ${setup.personaId === p.id ? 'on' : ''} ${off ? 'disabled' : ''}`}
+                  aria-pressed={setup.personaId === p.id} className={`option persona ${setup.personaId === p.id ? 'on' : ''} ${off ? 'disabled' : ''}`}
                   onClick={() => onChange({ personaId: p.id })}
                 >
                   <Avatar name={p.name} size={44} />
@@ -85,16 +97,16 @@ export default function SetupScreen({ setup, progress, onChange, onLearn, onSkip
             <div>
               <h4>Ngôn ngữ phỏng vấn</h4>
               <div className="chips">
-                <button className={`chip ${setup.language === 'en' ? 'on' : ''}`} onClick={() => onChange({ language: 'en' })}>English</button>
-                <button className={`chip ${setup.language === 'vi' ? 'on' : ''}`} onClick={() => onChange({ language: 'vi' })}>Tiếng Việt</button>
+                <button aria-pressed={setup.language === 'en'} className={`chip ${setup.language === 'en' ? 'on' : ''}`} onClick={() => onChange({ language: 'en' })}>English</button>
+                <button aria-pressed={setup.language === 'vi'} className={`chip ${setup.language === 'vi' ? 'on' : ''}`} onClick={() => onChange({ language: 'vi' })}>Tiếng Việt</button>
               </div>
               <p className="muted small">Nhận xét sau buổi luôn bằng tiếng Việt.</p>
             </div>
             <div>
               <h4>Chế độ chấm</h4>
               <div className="chips">
-                <button disabled={!AI_ENABLED} className={`chip ${setup.mode === 'ai' ? 'on' : ''}`} onClick={() => onChange({ mode: 'ai' })}><Icon name={AI_MODE.icon} size={14} /> {AI_MODE.name}</button>
-                <button className={`chip ${setup.mode === 'demo' ? 'on' : ''}`} onClick={() => onChange({ mode: 'demo' })}>Chế độ demo</button>
+                <button disabled={!AI_ENABLED} aria-pressed={setup.mode === 'ai'} className={`chip ${setup.mode === 'ai' ? 'on' : ''}`} onClick={() => onChange({ mode: 'ai' })}><Icon name={AI_MODE.icon} size={14} /> {AI_MODE.name}</button>
+                <button aria-pressed={setup.mode === 'demo'} className={`chip ${setup.mode === 'demo' ? 'on' : ''}`} onClick={() => onChange({ mode: 'demo' })}>Chế độ demo</button>
               </div>
               {!AI_ENABLED && <p className="muted small">Chưa cấu hình API key nên đang dùng chế độ demo. Xem README để bật AI.</p>}
             </div>
@@ -119,6 +131,7 @@ export default function SetupScreen({ setup, progress, onChange, onLearn, onSkip
             </div>
           </div>
         </div>
+        </Options>
       </div>
 
       <aside className="card summary-card">

@@ -8,14 +8,17 @@ import { guarded } from '../../_lib/guard.js'
 import { answerOf, readSetup, readTurns } from '../../_lib/interview.js'
 import { evaluatePrompt } from '../../_lib/prompts.js'
 import { askJson } from '../../_lib/provider.js'
+import { giveReceipt } from '../../_lib/store.js'
 
 const CAP_NOTE = 'Câu trả lời lặp lại, chỉ liệt kê từ khóa hoặc tìm cách yêu cầu cho điểm, nên bị giới hạn điểm.'
 
-export const onRequestPost = guarded(({ input, provider }) => {
+export const onRequestPost = guarded(async ({ input, provider, user, env }) => {
   const setup = readSetup(input.setup)
   const turns = readTurns(input.turns, setup.plan)
   if (!turns.length) throw new ApiError(400, 'invalid', 'Buổi phỏng vấn chưa có câu trả lời nào.')
-  return evaluateAnswers({ setup, turns, provider })
+  const data = await evaluateAnswers({ setup, turns, provider })
+  await giveReceipt(env, user, input.setup, input.turns, { ...data, simulated: provider.simulated })
+  return data
 })
 
 // Tách riêng để scripts/scoring.js chấm bộ câu mẫu bằng đúng cách của app.

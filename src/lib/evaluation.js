@@ -46,6 +46,19 @@ function locate(sentences, quote) {
   return sentences.findIndex((s) => { const p = plain(s); return p && (p.includes(q) || q.includes(p)) })
 }
 
+// Ghép kết quả chấm với hội thoại của cả buổi. data: đúng nội dung /api/interview/evaluate trả về.
+export function resultFromTurns(plan, turns, language, data) {
+  const saidIn = (q) => turns.filter((t) => t.who === 'candidate' && t.q === q).map(({ text, timedOut, spoken }) => ({ text, timedOut, spoken }))
+  // Bản nháp cũ (trước Phase 2) có thể thiếu câu mà AI đã bỏ qua: không chấm câu chưa từng được hỏi.
+  const asked = plan.map((_, i) => i).filter((i) => turns.some((t) => t.who === 'interviewer' && t.q === i))
+  const all = readResults(data, asked)
+  const questions = asked.map((i) => ({ question: plan[i][language], outline: plan[i].outline, parts: saidIn(i) }))
+  const results = new Map(asked.map((i, k) => [k, all.get(i)]).filter(([, r]) => r))
+  const result = assembleResult(questions, results, data.summary, data.simulated === true ? 'simulated' : 'ai')
+  result.reverse = saidIn(plan.length)[0] || null
+  return result
+}
+
 // questions: [{ question, parts: [{ text, timedOut, spoken }], outline }], results: Map từ readResults.
 // Câu trả lời hiển thị luôn là bản gốc của người học, không lấy bản chép lại của AI.
 export function assembleResult(questions, results, summary, mode) {

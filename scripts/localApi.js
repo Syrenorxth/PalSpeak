@@ -12,6 +12,9 @@ import * as errors from '../functions/api/errors.js'
 import * as health from '../functions/api/health.js'
 import * as google from '../functions/api/auth/google.js'
 import * as callback from '../functions/api/auth/callback.js'
+import * as register from '../functions/api/auth/register.js'
+import * as login from '../functions/api/auth/login.js'
+import * as password from '../functions/api/auth/password.js'
 import * as logout from '../functions/api/auth/logout.js'
 import * as me from '../functions/api/me/index.js'
 import * as progress from '../functions/api/me/progress.js'
@@ -39,6 +42,9 @@ export const AI_ROUTES = {
 export const ACCOUNT_ROUTES = {
   '/api/auth/google': google,
   '/api/auth/callback': callback,
+  '/api/auth/register': register,
+  '/api/auth/login': login,
+  '/api/auth/password': password,
   '/api/auth/logout': logout,
   '/api/me': me,
   '/api/me/progress': progress,

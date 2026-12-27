@@ -70,6 +70,15 @@ describe('đăng nhập bằng Google', () => {
     expect((await who.api('GET', '/api/me')).status).toBe(401)
   })
 
+  it('khóa Google sai trên máy chủ được báo riêng; khoảng trắng dán thừa không gây lỗi', async () => {
+    const { who, url, state } = await begin({ ...env, GOOGLE_CLIENT_ID: ' client\n', GOOGLE_CLIENT_SECRET: 'bí-mật\n' })
+    expect(url.searchParams.get('client_id')).toBe('client')
+    google({}, 401)
+    const res = await who.raw('GET', `/api/auth/callback?state=${state}&code=abc`)
+    expect(res.headers.get('Location')).toBe('/#/login?error=google_config')
+    expect(new URLSearchParams(fetch.mock.calls[0][1].body).get('client_secret')).toBe('bí-mật')
+  })
+
   it('không chuyển người dùng sang trang ngoài', async () => {
     const who = device(server)
     for (const bad of ['//evil.example', 'https://evil.example', '/\\evil.example']) {
@@ -82,6 +91,90 @@ describe('đăng nhập bằng Google', () => {
     const who = device(server, { AI_LOCAL: '' })
     expect((await who.api('GET', '/api/me')).body.code).toBe('config')
     expect((await who.raw('GET', '/api/auth/google')).status).toBe(503)
+  })
+})
+
+describe('email và mật khẩu', () => {
+  const key = (c) => c.repeat(64)
+  const info = (email, more = {}) => ({ name: 'An', email, key: key('a'), terms: true, ...more })
+  const register = async (email, more) => { const who = device(server); return { who, ...(await who.api('POST', '/api/auth/register', info(email, more))) } }
+  const login = async (email, k = key('a')) => { const who = device(server); return { who, ...(await who.api('POST', '/api/auth/login', { email, key: k })) } }
+
+  it('đăng ký xong là đăng nhập luôn, máy khác đăng nhập thấy cùng dữ liệu', async () => {
+    const { who, status, body } = await register(' An@Example.com ')
+    expect(status).toBe(200)
+    expect(body.user).toMatchObject({ email: 'an@example.com', name: 'An', role: 'student', google: false, hasPassword: true, termsAccepted: true, onboarded: false })
+    await save(who, 'session-0001')
+    const again = await login('AN@example.com')
+    expect(again.body.progress.history).toHaveLength(1)
+    expect((await again.who.api('GET', '/api/me')).body.user.id).toBe(body.user.id)
+    expect((await who.api('GET', '/api/me/export')).body).toMatchObject({ user: { googleId: null }, consents: [{ kind: 'terms', granted: 1 }] })
+  })
+
+  it('máy chủ chỉ lưu mã băm có muối riêng', async () => {
+    await register('an@example.com')
+    await register('binh@example.com')
+    const rows = server.sqlite.prepare('SELECT * FROM password_logins').all()
+    expect(rows[0].hash).not.toBe(rows[1].hash)
+    expect(JSON.stringify(rows)).not.toContain(key('a'))
+  })
+
+  it.each([
+    ['thiếu tên', { name: ' ' }, 'name'], ['email sai', { email: 'an' }, 'email'], ['mật khẩu gửi thô', { key: 'matkhau123' }, 'invalid'], ['chưa đồng ý điều khoản', { terms: false }, 'terms']
+  ])('từ chối đăng ký khi %s', async (_, more, code) => {
+    const { who, status, body } = await register('an@example.com', more)
+    expect([status, body.code]).toEqual([400, code])
+    expect((await who.api('GET', '/api/me')).status).toBe(401)
+  })
+
+  it('email đã có tài khoản thì không đăng ký lại được, kể cả tài khoản Google', async () => {
+    const [a, b] = await Promise.all([register('an@example.com'), register('an@example.com', { key: key('b') })])
+    expect([a.status, b.status].sort()).toEqual([200, 409])
+    await signUp(server, 'google')
+    expect((await register('google@simulated.local')).body.code).toBe('exists')
+    expect(server.sqlite.prepare('SELECT COUNT(*) AS n FROM users').get().n).toBe(2)
+  })
+
+  it('sai mật khẩu và email lạ báo giống nhau; thử quá nhiều lần thì bị chặn', async () => {
+    await register('an@example.com')
+    const wrong = await login('an@example.com', key('b'))
+    expect(wrong.status).toBe(401)
+    expect((await login('la@example.com')).body).toEqual(wrong.body)
+    for (let i = 0; i < 9; i++) await login('an@example.com', key('b'))
+    expect((await login('an@example.com')).status).toBe(429)
+    expect((await login('khac@example.com')).status).toBe(401) // người khác không bị ảnh hưởng
+  })
+
+  it('đăng ký bằng email của nhà trường không có quyền nhà trường', async () => {
+    server.sqlite.exec("INSERT INTO schools VALUES ('s', 'FPT', 1); INSERT INTO school_staff VALUES ('thay@simulated.local', 's', 1)")
+    const { who, body } = await register('thay@simulated.local')
+    expect(body.user.role).toBe('student')
+    expect((await who.api('GET', '/api/school')).status).toBe(403)
+    expect((await (await signUp(server, 'thay')).api('GET', '/api/me')).body.user.role).toBe('school')
+  })
+
+  it('chủ email đăng nhập Google thì nhận tài khoản đó, người đăng ký trước mất quyền vào', async () => {
+    const { who: first, body } = await register('an@simulated.local')
+    const owner = await signUp(server, 'an', { terms: false })
+    expect((await owner.api('GET', '/api/me')).body.user).toMatchObject({ id: body.user.id, google: true, hasPassword: false, termsAccepted: false })
+    expect((await first.api('GET', '/api/me')).status).toBe(401)
+    expect((await login('an@simulated.local')).status).toBe(401)
+    // Chủ tài khoản đặt mật khẩu mới: dùng được cả hai cách, đăng nhập Google lần nữa không làm mất mật khẩu.
+    expect((await owner.api('POST', '/api/auth/password', { key: key('c') })).body.user.hasPassword).toBe(true)
+    await signUp(server, 'an')
+    expect((await login('an@simulated.local', key('c'))).status).toBe(200)
+  })
+
+  it('đổi mật khẩu đăng xuất thiết bị khác, và chỉ được khi vừa đăng nhập', async () => {
+    const { who } = await register('an@example.com')
+    const other = (await login('an@example.com')).who
+    expect((await who.api('POST', '/api/auth/password', { key: key('b') })).status).toBe(200)
+    expect((await who.api('GET', '/api/me')).status).toBe(200)
+    expect((await other.api('GET', '/api/me')).status).toBe(401)
+    expect((await login('an@example.com')).status).toBe(401)
+    server.sqlite.exec('UPDATE auth_sessions SET created_at = 1')
+    expect((await who.api('POST', '/api/auth/password', { key: key('d') })).body.code).toBe('recent')
+    expect((await device(server).api('POST', '/api/auth/password', { key: key('d') })).status).toBe(401)
   })
 })
 
@@ -249,6 +342,7 @@ describe('tải về và xóa dữ liệu', () => {
   it('bản tải về gồm mọi loại dữ liệu; xóa tài khoản không để lại dòng nào', async () => {
     const who = await signUp(server, 'an')
     const keep = await signUp(server, 'binh')
+    await who.api('POST', '/api/auth/password', { key: 'a'.repeat(64) })
     await save(who, 'session-0001')
     await save(keep, 'session-0001')
     await who.api('PATCH', '/api/sessions/session-0001', { survey: { helpful: 5, realism: 4 } })
@@ -262,7 +356,8 @@ describe('tải về và xóa dữ liệu', () => {
     expect(body.sessions[0].detail.result.answers[0].answer).toContain('backend')
     expect(body.sessions[0].survey).toMatchObject({ helpful: 5, realism: 4 })
     expect(body.membership).toHaveLength(1)
-    const covers = { practice_sessions: 'sessions', answers: 'sessions', consents: 'consents', ai_usage: 'usage', class_members: 'membership', auth_sessions: 'logins', ai_receipts: 'receipts' }
+    expect(JSON.stringify(body)).not.toMatch(/"(hash|salt)"/)
+    const covers = { practice_sessions: 'sessions', answers: 'sessions', consents: 'consents', ai_usage: 'usage', class_members: 'membership', auth_sessions: 'logins', ai_receipts: 'receipts', password_logins: 'passwords' }
     expect(personal().sort()).toEqual(Object.keys(covers).sort())
     for (const [table, key] of Object.entries(covers)) expect(body[key].length, table).toBeGreaterThan(0)
 

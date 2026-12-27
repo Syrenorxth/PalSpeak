@@ -8,7 +8,7 @@ Sinh viên chọn ngành (**IT, Marketing, Tài chính – Kế toán, Kinh doan
 
 > Đây là bản **"giống hoàn chỉnh"**: có đủ các trang của một sản phẩm thật (trang chủ, đăng nhập, tổng quan, lịch sử,
 > trang nhà trường...), chạy được ngay **không cần máy chủ**: tài khoản và tiến độ lưu trên trình duyệt của từng máy.
-> Khi triển khai có thể bật thêm tài khoản Google lưu trên máy chủ, xem [docs/VAN-HANH.md](docs/VAN-HANH.md).
+> Khi triển khai có thể bật thêm tài khoản lưu trên máy chủ (đăng nhập bằng email hoặc Google), xem [docs/VAN-HANH.md](docs/VAN-HANH.md).
 
 ---
 
@@ -305,7 +305,7 @@ buổi luyện nói đầu tiên, thử ba hoạt động luyện nói. Chuỗi 
 
 ## 10. Dữ liệu được lưu ở đâu
 
-**Khi bản triển khai bật đăng nhập Google:** hồ sơ, câu trả lời dạng chữ, điểm và nhận xét của tài khoản Google nằm trên Cloudflare D1, xem được trên mọi thiết bị,
+**Khi bản triển khai bật tài khoản:** hồ sơ, câu trả lời dạng chữ, điểm và nhận xét của tài khoản (email hoặc Google) nằm trên Cloudflare D1, xem được trên mọi thiết bị,
 tải về hoặc xóa được trong **Hồ sơ & cài đặt**. Máy chủ tự tính điểm. Mất mạng thì buổi vừa luyện được giữ trên trình duyệt và tự gửi lại.
 Tài khoản demo không bao giờ gửi dữ liệu luyện tập vào cơ sở dữ liệu.
 
@@ -366,7 +366,7 @@ PalSpeak/
 │   ├── api/interview/         # reply.js: lượt nói tiếp theo; evaluate.js: chấm điểm cả buổi
 │   ├── api/cv/analyze.js      # Quét CV và JD
 │   ├── api/speaking/          # Luyện nói: reply.js (người đối thoại), evaluate.js (nhận xét)
-│   ├── api/auth/, me/, sessions/ # Đăng nhập Google, hồ sơ, tải và xóa dữ liệu, buổi luyện
+│   ├── api/auth/, me/, sessions/ # Đăng nhập email và Google, hồ sơ, tải và xóa dữ liệu, buổi luyện
 │   ├── api/school/            # Số liệu nhà trường, lớp và mã mời, vào và rời lớp
 │   ├── api/speech/            # transcribe.js (nói thành chữ), synthesize.js (đọc thành tiếng), assess.js (chấm phát âm)
 │   └── _lib/
@@ -375,6 +375,7 @@ PalSpeak/
 │       ├── store.js           # Lưu buổi luyện, tự tính điểm và tiến độ
 │       ├── school.js          # Số liệu nhà trường (không đọc câu trả lời)
 │       ├── google.js          # Đăng nhập Google
+│       ├── password.js        # Đăng nhập bằng email và mật khẩu
 │       ├── http.js            # Đọc yêu cầu, trả JSON, chống giả mạo yêu cầu
 │       ├── provider.js        # Gọi AI, kiểm tra kết quả, tự gọi lại một lần
 │       ├── simulated.js       # AI mô phỏng
@@ -513,7 +514,7 @@ phỏng vấn bằng văn bản hoặc giọng nói · câu hỏi đào sâu, gi
 phản hồi 3 tiêu chí, chỉ rõ lỗi từng câu, câu trả lời mẫu tối ưu · điểm rèn luyện, cấp độ, huy hiệu, mở khóa ·
 lịch sử và biểu đồ tiến bộ · luyện nói tiếng Anh · khảo sát sau buổi · tài khoản demo trên trình duyệt.
 
-**Có, nhưng cần cấu hình máy chủ và chưa chạy với dịch vụ thật:** AI thật · đăng nhập Google và lịch sử trên máy chủ · lớp học và báo cáo nhà trường · giọng nói qua Cloudflare · chấm phát âm qua Azure.
+**Có, nhưng cần cấu hình máy chủ và chưa chạy với dịch vụ thật:** AI thật · đăng nhập bằng email hoặc Google và lịch sử trên máy chủ · lớp học và báo cáo nhà trường · giọng nói qua Cloudflare · chấm phát âm qua Azure.
 
 **Để sau MVP:** chấm phát âm cho câu trả lời tự do, ngữ điệu · thêm ngành (Nhân sự, Logistics, Du lịch – Khách sạn...) · cấp Junior/Senior ·
 bảng xếp hạng.

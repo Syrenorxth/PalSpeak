@@ -50,7 +50,7 @@ function decodeHeader(request, name) {
 // ---------- Giới hạn lượt gọi ----------
 // Bộ đếm trong D1 dùng chung cho mọi máy chủ. Chưa gắn D1 (hoặc D1 lỗi) thì đếm trong bộ nhớ,
 // yếu hơn vì mỗi máy chủ Cloudflare có bộ nhớ riêng.
-async function hit(env, key, windowMs, now, amount = 1) {
+export async function hit(env, key, windowMs, now, amount = 1) {
   if (env.DB) {
     const slot = Math.floor(now / windowMs)
     const add = () => env.DB.prepare(

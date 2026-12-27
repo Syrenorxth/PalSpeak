@@ -1,5 +1,6 @@
 // Tài khoản trên máy chủ: đăng nhập mô phỏng, cơ sở dữ liệu SQLite, đúng các hàm trong functions/api.
 import { test as base } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
 import { ANSWER, answerAll, expect, title } from './helpers.js'
 
 // Mỗi thiết bị là một ngữ cảnh trình duyệt riêng (cookie và localStorage riêng).
@@ -75,6 +76,76 @@ test('luyện trên máy này, xem lại đầy đủ trên máy khác, rồi x�
   await expect(laptop.getByText('Đã xóa tài khoản.')).toBeVisible()
   await phone.reload()
   await expect(phone).toHaveURL(/#\/login/)
+})
+
+test('đăng ký bằng email, đăng xuất, đăng nhập lại, đổi mật khẩu; không gửi mật khẩu đi', async ({ device }) => {
+  const page = await device()
+  const sent = []
+  page.on('request', (r) => { if (r.url().includes('/api/auth/')) sent.push(r.postData() || '') })
+  const email = `an${Date.now()}@example.com`
+  const signIn = async (password) => {
+    await page.getByLabel('Email').fill(email)
+    await page.locator('input[type=password]').fill(password)
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+  }
+  await page.goto('/#/login')
+  await expect(page.getByRole('link', { name: 'Đăng nhập bằng Google' })).toBeVisible()
+  await expect(page.locator('input[type=password]')).toBeVisible()
+  await signIn('chua-co-tai-khoan')
+  await expect(page.getByRole('alert')).toContainText('Email hoặc mật khẩu không đúng')
+  await page.getByRole('link', { name: 'Đăng ký miễn phí' }).click()
+  await expect(title(page)).toHaveText('Tạo tài khoản')
+  await page.getByLabel('Họ và tên').fill('Nguyễn Văn An')
+  await page.getByLabel('Email').fill(email)
+  await page.locator('input[type=password]').fill('ngan')
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Tạo tài khoản' }).click()
+  await expect(page.getByRole('alert')).toContainText('ít nhất 8 ký tự')
+  await page.locator('input[type=password]').fill('mật khẩu số 1')
+  await page.getByRole('button', { name: 'Tạo tài khoản' }).click()
+  await expect(page).toHaveURL(/#\/onboarding$/)
+  await page.getByRole('button', { name: 'Bỏ qua' }).click()
+  await expect(page).toHaveURL(/#\/dashboard$/)
+  await page.reload()
+  await expect(title(page)).toContainText('An')
+
+  await page.goto('/#/profile')
+  await page.getByLabel('Mật khẩu mới').fill('mật khẩu số 2')
+  await page.getByRole('button', { name: 'Đổi mật khẩu' }).click()
+  await expect(page.getByText('Đã lưu mật khẩu.')).toBeVisible()
+  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).last().click()
+  await page.goto('/#/login')
+  await signIn('mật khẩu số 1')
+  await expect(page.getByRole('alert')).toContainText('Email hoặc mật khẩu không đúng')
+  await signIn('mật khẩu số 2')
+  await expect(page).toHaveURL(/#\/dashboard$/)
+  expect(sent.length).toBeGreaterThan(3)
+  expect(sent.join()).not.toContain('mật khẩu số')
+})
+
+test('tài khoản cũ chỉ có trên trình duyệt vẫn đăng nhập được', async ({ device }) => {
+  const page = await device()
+  await page.goto('/#/login')
+  await page.evaluate(() => {
+    let h = 0x811c9dc5
+    for (const c of 'secret1') h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0
+    localStorage.setItem('palspeak:users', JSON.stringify([{ id: 'cu', email: 'cu@example.com', name: 'Người Cũ', role: 'student', onboarded: true, passwordHash: h.toString(16), createdAt: new Date().toISOString() }]))
+  })
+  await page.getByLabel('Email').fill('cu@example.com')
+  await page.locator('input[type=password]').fill('secret1')
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+  await expect(title(page)).toContainText('Cũ')
+})
+
+test('trang đăng nhập và đăng ký vừa màn hình 320 px, không có lỗi trợ năng', async ({ device }) => {
+  const page = await device()
+  await page.setViewportSize({ width: 320, height: 800 })
+  for (const path of ['login?error=google_config', 'register']) {
+    await page.goto(`/#/${path}`)
+    await expect(page.getByRole('link', { name: 'Đăng nhập bằng Google' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
+  }
 })
 
 test('mất mạng khi lưu: giữ lại và gửi khi có mạng', async ({ device }) => {

@@ -544,6 +544,7 @@ td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: t
 .divider::before, .divider::after { content: ''; height: 1px; background: var(--line); flex: 1; }
 .demo-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .demo-buttons .btn { white-space: normal; text-align: center; }
+.auth-switch { margin-top: 16px; text-align: center; font-size: 14px; color: var(--muted); }
 .auth-card .fine { margin-top: 14px; text-align: center; }
 
 .onboard { min-height: 100vh; padding: 24px; background: radial-gradient(800px 400px at 50% -10%, var(--brand-soft), transparent); }

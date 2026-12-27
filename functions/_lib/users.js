@@ -40,19 +40,22 @@ export async function closeSession(request, env) {
   return setCookie(env, 'ps_session', '', 0)
 }
 
+// Quyền nhà trường đi theo email nên chỉ dành cho email đã được Google xác minh: ai cũng đăng ký được bằng email của người khác.
+const USER = `u.*, s.id AS staff_school_id, s.name AS staff_school, c.id AS class_id, c.name AS class_name, c.code AS class_code, cs.name AS class_school,
+     EXISTS (SELECT 1 FROM password_logins p WHERE p.user_id = u.id) AS has_password
+     FROM users u
+     LEFT JOIN school_staff st ON st.email = u.email AND u.google_sub NOT LIKE 'password:%' LEFT JOIN schools s ON s.id = st.school_id
+     LEFT JOIN class_members m ON m.user_id = u.id LEFT JOIN classes c ON c.id = m.class_id LEFT JOIN schools cs ON cs.id = c.school_id`
+
 // Tài khoản của yêu cầu này, hoặc null. Quyền nhà trường được tra lại mỗi lần, không lưu trong phiên.
 export async function userOf(request, env) {
   if (!accountsOn(env)) return null
   const token = readCookie(request, env, 'ps_session')
   if (!token) return null
-  return env.DB.prepare(
-    `SELECT u.*, s.id AS staff_school_id, s.name AS staff_school, c.id AS class_id, c.name AS class_name, c.code AS class_code, cs.name AS class_school
-     FROM auth_sessions a JOIN users u ON u.id = a.user_id
-     LEFT JOIN school_staff st ON st.email = u.email LEFT JOIN schools s ON s.id = st.school_id
-     LEFT JOIN class_members m ON m.user_id = u.id LEFT JOIN classes c ON c.id = m.class_id LEFT JOIN schools cs ON cs.id = c.school_id
-     WHERE a.token_hash = ?1 AND a.expires_at > ?2`
-  ).bind(await sha256(token), Date.now()).first()
+  return env.DB.prepare(`SELECT a.created_at AS session_at, ${USER} JOIN auth_sessions a ON a.user_id = u.id WHERE a.token_hash = ?1 AND a.expires_at > ?2`)
+    .bind(await sha256(token), Date.now()).first()
 }
+export const userById = (db, id) => db.prepare(`SELECT ${USER} WHERE u.id = ?1`).bind(id).first()
 
 // Phần thông tin tài khoản mà trình duyệt được xem.
 export function publicUser(u) {
@@ -62,6 +65,8 @@ export function publicUser(u) {
     id: u.id,
     remote: true,
     email: u.email,
+    google: !u.google_sub.startsWith('password:'),
+    hasPassword: Boolean(u.has_password),
     name: u.name,
     role: u.staff_school_id ? 'school' : 'student',
     school: u.staff_school || profile.school || '',

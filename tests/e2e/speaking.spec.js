@@ -87,6 +87,9 @@ test('nói bằng micro: tự nghe tiếp sau khi im lặng và đo được t�
   await expect(page.locator('.mic-error')).toHaveCount(0)
   await page.evaluate(() => window.rec.say('and six'))
   await expect(page.locator('#answer')).toHaveValue(/five and six$/)
+  await page.locator('#answer').fill(`${await page.locator('#answer').inputValue()} ${'typed '.repeat(200)}`) // gõ thêm không làm tốc độ nói tăng
   await page.getByRole('button', { name: 'Xong, xem nhận xét' }).click()
   await expect(page.locator('.stats')).toContainText(/từ\/phút/)
+  const wpm = Number(await page.locator('.stat', { hasText: 'Tốc độ' }).locator('strong').innerText())
+  expect(wpm).toBeLessThan(250)
 })

@@ -12,7 +12,8 @@ export async function onRequestGet({ request, env }) {
     const used = await env.DB.batch(kinds.map(([kind]) => env.DB.prepare('SELECT COALESCE(MAX(count), 0) AS n FROM ai_rate_limits WHERE id = ?1').bind(`${quotaKey(kind)}:${slot}`)))
     const nearLimit = kinds.some(([, [name, fallback]], i) => used[i].results[0].n >= limitOf(env[name], fallback) * 0.8)
     return json({ ok: true, database: 'on', nearLimit })
-  } catch {
+  } catch (e) {
+    console.error(`Kiểm tra D1 lỗi: ${e?.message}`) // chỉ ghi ở log máy chủ; hay gặp nhất là chưa chạy migration
     return json({ ok: false, database: 'error', nearLimit: false }, 503)
   }
 }

@@ -6,8 +6,11 @@ Không có bước nào dưới đây là bắt buộc để chạy bản demo. 
 
 1. Tạo cơ sở dữ liệu: `npx wrangler d1 create palspeak`. Nên tạo riêng một cái cho bản xem trước (preview) và một cái cho bản chính.
 2. Chép `wrangler.example.toml` thành `wrangler.toml`, điền `database_id`, rồi tạo bảng: `npx wrangler d1 migrations apply palspeak --remote`.
+   **Lỗi 7403 hoặc "You are logged in with an API Token":** Wrangler đang tự lấy token AI trong `.env`, token đó không có quyền D1. Chạy `npx wrangler login` một lần ở thư mục khác,
+   tạo một file rỗng `empty.env` ngoài dự án, rồi thêm `--env-file <đường dẫn tới empty.env>` vào mọi lệnh `wrangler d1`.
+   Kiểm tra: `/api/health` phải trả `"database":"on"`. Nếu là `error`, xem dòng `Kiểm tra D1 lỗi` trong log của Pages.
    Đọc kỹ cảnh báo ở đầu file mẫu: có `wrangler.toml` thì Cloudflare lấy cấu hình từ file, không lấy từ dashboard nữa.
-   Muốn tiếp tục cấu hình trên dashboard thì chỉ dùng file này trên máy, đừng đưa lên GitHub, và gắn D1 tại **Settings → Bindings** với tên `DB`.
+   Muốn tiếp tục cấu hình trên dashboard thì chỉ dùng file này trên máy, không đưa lên GitHub (`.gitignore` đã chặn), và gắn D1 tại **Settings → Bindings** với tên `DB`.
 3. Tạo OAuth client loại **Web application** tại console.cloud.google.com → **APIs & Services → Credentials**. Mục *Authorized redirect URIs* điền đúng
    `https://<tên miền>/api/auth/callback` (mỗi tên miền một dòng).
 4. Đặt trên Cloudflare Pages: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (loại **Secret**), `ACCOUNTS_ENABLED=true`, rồi triển khai lại.

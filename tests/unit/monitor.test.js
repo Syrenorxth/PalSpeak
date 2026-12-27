@@ -49,6 +49,7 @@ describe('/api/health', () => {
     expect((await limited.api('GET', '/api/health')).body.nearLimit).toBe(true)
     server.sqlite.close()
     expect((await who.api('GET', '/api/health'))).toMatchObject({ status: 503, body: { ok: false } })
+    expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/^Kiểm tra D1 lỗi: ./))
     expect((await device({ ...server, DB: undefined }).api('GET', '/api/health')).body.database).toBe('off')
   })
 })

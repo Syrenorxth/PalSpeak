@@ -143,9 +143,9 @@ và điểm tính theo quy tắc. App luôn ghi nhãn **AI mô phỏng** và **�
    - **Cloudflare** (dễ nhất, có mức miễn phí): đặt `AI_PROVIDER=cloudflare`, điền `CLOUDFLARE_ACCOUNT_ID` và `CLOUDFLARE_API_TOKEN` (quyền Workers AI). Token này dùng luôn cho giọng nói.
      Miễn phí 10.000 neuron mỗi ngày, đặt lại lúc 7 giờ sáng giờ Việt Nam. Đo ngày 27/12/2026: một buổi 3 câu có đào sâu tốn khoảng 400 neuron, một lần đọc CV khoảng 200.
      Đọc câu hỏi thành tiếng tốn khoảng 270 neuron mỗi 100 ký tự nên chỉ dùng khi trình duyệt không có giọng đọc.
-   - **OpenAI:** điền `AI_API_KEY`, lấy key tại platform.openai.com. Giữ nguyên `AI_BASE_URL` và `AI_MODEL=gpt-6-luna` (`gpt-4o-mini` ngừng hoạt động ngày 14/01/2027).
-   - **Google Gemini** (có gói miễn phí): điền `AI_API_KEY`, lấy key tại aistudio.google.com, bỏ dấu `#` ở 4 dòng `AI_...` của "Cách 2"
-     và thêm dấu `#` vào 4 dòng của "Cách 1". Nếu báo lỗi tên model, kiểm tra tên model đang được hỗ trợ trên trang của Google.
+   - **OpenAI:** bỏ dấu `#` ở 4 dòng `AI_...` của "Cách 1", điền `AI_API_KEY`, lấy key tại platform.openai.com. Giữ nguyên `AI_BASE_URL` và `AI_MODEL=gpt-6-luna` (`gpt-4o-mini` ngừng hoạt động ngày 14/01/2027).
+   - **Google Gemini** (có gói miễn phí): bỏ dấu `#` ở 4 dòng `AI_...` của "Cách 2" (giữ "Cách 1" có dấu `#`), điền `AI_API_KEY`,
+     lấy key tại aistudio.google.com. Nếu báo lỗi tên model, kiểm tra tên model đang được hỗ trợ trên trang của Google.
 3. Tắt app (`Ctrl + C`) rồi chạy lại `npm run dev`. App chỉ đọc file `.env` lúc khởi động.
 
 API key và toàn bộ lời nhắc cho AI chỉ nằm ở máy chủ (`functions/`, được `vite.config.js` dùng lại khi chạy trên máy). Trình duyệt chỉ gửi lựa chọn và câu trả lời
@@ -175,7 +175,7 @@ Safari và Firefox không có sẵn nhận diện giọng nói. Có thể bật 
 2. Lần đầu bấm micro, app hỏi đồng ý ghi âm. Từ chối thì vẫn luyện bằng cách gõ.
 
 Token chỉ nằm ở máy chủ. Bản ghi âm không được lưu. Mỗi ngày có trần số giây nhận diện và số ký tự đọc; hết trần thì app quay về giọng của trình duyệt hoặc gõ phím.
-Phần này đã kiểm thử với dịch vụ giả lập, **chưa kiểm thử với token Cloudflare thật**. Giọng đọc của Cloudflare chỉ có tiếng Anh; tiếng Việt luôn dùng giọng của trình duyệt.
+Đã thử với Cloudflare thật ngày 27/12/2026 bằng giọng máy (tiếng Anh và tiếng Việt); **chưa thử với giọng người thật**. Giọng đọc của Cloudflare chỉ có tiếng Anh; tiếng Việt luôn dùng giọng của trình duyệt.
 
 ### Luyện nói tiếng Anh
 
@@ -479,7 +479,8 @@ Không đặt các biến AI thì web vẫn chạy bình thường ở **chế �
 **Chống lạm dụng và chi phí ngoài ý muốn:**
 
 - Đặt **hạn mức chi tiêu** trên trang của OpenAI/Google. Đây là lớp bảo vệ cuối cùng, nên luôn làm.
-- Nên tạo một database **Cloudflare D1** và gắn vào dự án Pages (**Settings → Bindings**, tên biến `DB`). Khi có D1, số lượt gọi được đếm chính xác trên toàn hệ thống; không có thì mỗi máy chủ Cloudflare tự đếm riêng nên giới hạn lỏng hơn. Bảng dữ liệu được tạo tự động.
+- Nên tạo một database **Cloudflare D1** và gắn vào dự án Pages (**Settings → Bindings**, tên biến `DB`). Khi có D1, số lượt gọi được đếm chính xác trên toàn hệ thống; không có thì mỗi máy chủ Cloudflare tự đếm riêng nên giới hạn lỏng hơn.
+  Cloudflare **không** tự tạo bảng: phải chạy migration một lần (xem [docs/VAN-HANH.md](docs/VAN-HANH.md), mục 1), nếu chưa chạy thì `/api/health` báo `"database":"error"`.
 - Giới hạn mặc định: 60 lượt/phút cho một địa chỉ mạng (cả lớp dùng chung Wi-Fi thường chung một địa chỉ) và 3000 lượt/ngày cho toàn hệ thống, đổi bằng `AI_LIMIT_PER_MINUTE`, `AI_LIMIT_PER_DAY`.
 
 **Chạy thử bản build trên máy (tùy chọn):**

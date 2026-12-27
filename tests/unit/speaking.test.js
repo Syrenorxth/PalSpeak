@@ -45,6 +45,14 @@ describe('đo tốc độ, từ đệm', () => {
   })
 })
 
+it('vừa nói vừa gõ thêm: tốc độ chỉ tính những từ micro nghe được', () => {
+  const word = (n) => Array(n).fill('word').join(' ')
+  const pace = (turn) => analyzeSpeaking({ activity: 'free', item: { words: [] }, turns: [{ who: 'me', spoken: true, seconds: 10, ...turn }] }).pace.wpm
+  expect(pace({ text: word(40), heard: 20 })).toBe(120)
+  expect(pace({ text: word(15), heard: 20 })).toBe(90) // đã xóa bớt sau khi nói
+  expect(pace({ text: word(20) })).toBe(120) // buổi lưu từ trước, chưa có heard
+})
+
 describe('quy tắc ngữ pháp', () => {
   it.each([
     ['I am agree with you.', 'I agree with you.'], ['I very like coffee.', 'I really like coffee.'], ['He go to school.', 'He goes to school.'],

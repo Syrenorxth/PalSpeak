@@ -194,6 +194,11 @@ const KINDS = ['behavior', 'tech', 'incident']
 export const MIN_QUESTIONS = 3
 export const MAX_QUESTIONS = 8
 
+// AI đôi khi hiểu "role" là vai của người phỏng vấn, hoặc chép lại chữ trong mẫu: coi như bỏ trống.
+const NOT_A_JOB = /^(?:job )?(?:interview(?:er|ee)?|candidate|người phỏng vấn|phỏng vấn|ứng viên|tên vị trí trong jd|[\s.…]*)$/i
+const NOT_A_COMPANY = /^(?:tên công ty trong jd|[\s.…]*)$/i
+const nameOf = (value, wrong) => { const s = cleanText(value).slice(0, 120); return wrong.test(s) ? '' : s }
+
 export function cleanQuestion(q) {
   const vi = cleanText(q?.vi).slice(0, 600)
   const en = cleanText(q?.en).slice(0, 600)
@@ -216,8 +221,8 @@ export function cleanAnalysis(data, { cv, jd, fallbackCareer, fallbackLevel }) {
   if (plan.length < MIN_QUESTIONS) return null
   const match = parseFloat(data.match)
   return {
-    role: cleanText(data.role).slice(0, 120) || guessRole(jd),
-    company: cleanText(data.company).slice(0, 120),
+    role: nameOf(data.role, NOT_A_JOB) || guessRole(jd),
+    company: nameOf(data.company, NOT_A_COMPANY),
     careerId: CAREERS.some((c) => c.id === data.career) ? data.career : guessCareer(jd, cv, fallbackCareer),
     level: data.level === 'Intern' || data.level === 'Fresher' ? data.level : guessLevel(jd, fallbackLevel),
     match: Number.isFinite(match) ? Math.max(0, Math.min(100, Math.round(match))) : null,

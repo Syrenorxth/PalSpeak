@@ -178,7 +178,7 @@ async function buildSpeaking(db, user, input) {
   if (!item || !isLevel(level) || list(input.turns).length > 30) throw invalid('bài luyện')
   const turns = list(input.turns).map((t) => {
     if (!t || !['partner', 'me'].includes(t.who) || typeof t.text !== 'string') throw invalid('hội thoại')
-    return { who: t.who, text: t.text.slice(0, 3000), ...(t.who === 'me' ? { spoken: t.spoken === true, seconds: Number.isFinite(t.seconds) ? Math.max(0, Math.min(600, t.seconds)) : 0 } : {}) }
+    return { who: t.who, text: t.text.slice(0, 3000), ...(t.who === 'me' ? { spoken: t.spoken === true, seconds: Number.isFinite(t.seconds) ? Math.max(0, Math.min(600, t.seconds)) : 0, ...(Number.isInteger(t.heard) && t.heard > 0 ? { heard: t.heard } : {}) } : {}) }
   })
   if (!turns.some((t) => t.who === 'me' && t.text.trim())) throw invalid('chưa có lời nói')
   let result = analyzeSpeaking({ activity, item, turns })

@@ -32,7 +32,7 @@ export default function SpeakingRoom({ setup, onFinish, onExit }) {
   const [speaking, setSpeaking] = useState(false)
   const [confirmExit, setConfirmExit] = useState(false)
   const abortRef = useRef(null)
-  const spokenRef = useRef(false)
+  const heardRef = useRef(0) // số từ micro nhận được trong lượt này
   const submitRef = useRef(null)
   const stepRef = useRef(null) // bước đang chờ, để thử lại y nguyên khi lỗi
   const listRef = useRef(null)
@@ -44,7 +44,7 @@ export default function SpeakingRoom({ setup, onFinish, onExit }) {
   const prompt = shadowing ? line : activity === 'topic' ? item.text : partnerText
 
   const dictation = useDictation('en', (text) => {
-    spokenRef.current = true
+    heardRef.current += countWords(text)
     setInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${text}` : text))
   })
   const hold = useHoldSubmit(dictation, submitRef)
@@ -117,8 +117,9 @@ export default function SpeakingRoom({ setup, onFinish, onExit }) {
     stopSpeaking()
     setSpeaking(false)
     const seconds = dictation.takeSeconds()
-    const list = [...turns, { who: 'me', text, spoken: spokenRef.current, seconds: spokenRef.current ? seconds : 0 }]
-    spokenRef.current = false
+    const heard = heardRef.current && heardRef.current + countWords(dictation.interim)
+    const list = [...turns, { who: 'me', text, spoken: heard > 0, ...(heard ? { seconds, heard } : { seconds: 0 }) }]
+    heardRef.current = 0
     setTurns(list)
     setInput('')
     setElapsed(0)

@@ -66,6 +66,17 @@ describe('so khớp CV và JD', () => {
     expect(a.strengths).toHaveLength(3)
   })
 
+  it('AI hiểu nhầm "role" là người phỏng vấn thì lấy tên vị trí từ JD', async () => {
+    const q = { vi: 'Câu?', en: 'Q?' }
+    const roleOf = async (role, company = 'ABC') => {
+      vi.stubGlobal('fetch', vi.fn(async () => Response.json({ analysis: { role, company, questions: [q, q, q] }, simulated: false })))
+      return (await analyzeCvJd({ cv, jd, useAi: true })).analysis
+    }
+    for (const wrong of ['interview', 'Interviewer', 'người phỏng vấn', '...', '']) expect((await roleOf(wrong)).role).toBe('Fresher Frontend Developer')
+    expect((await roleOf('UX Interviewer Lead')).role).toBe('UX Interviewer Lead')
+    expect((await roleOf('Dev', 'tên công ty trong JD')).company).toBe('')
+  })
+
   it('AI trả về sai kiểu dữ liệu vẫn an toàn cho giao diện', async () => {
     const q = { vi: 'Câu?', en: 'Q?', stage: {}, kw: 'x', outline: 1, model_vi: [] }
     const data = { role: { a: 1 }, company: 5, match: 'cao', strengths: 'một ý', gaps: null, questions: [q, q, q, null, { vi: 1 }] }

@@ -108,6 +108,7 @@ export function compareSpeech(target, said) {
 
 // ---------- Kết quả của một buổi ----------
 // turns: [{ who: 'partner' | 'me', text, seconds, spoken }]. seconds: thời gian nói bằng micro, 0 khi gõ.
+// heard: số từ micro nhận được trong lượt đó, để phần gõ thêm không làm tốc độ nói bị tính cao. Buổi cũ không có heard.
 export function analyzeSpeaking({ activity, item, turns, mode = 'demo' }) {
   const mine = turns.filter((t) => t.who === 'me' && t.text.trim())
   const text = mine.map((t) => t.text.trim()).join(' ')
@@ -115,7 +116,7 @@ export function analyzeSpeaking({ activity, item, turns, mode = 'demo' }) {
   const seconds = Math.round(voiced.reduce((n, t) => n + (t.seconds || 0), 0))
   const base = {
     words: countWords(text), seconds, spoken: voiced.length > 0,
-    pace: paceOf(countWords(voiced.map((t) => t.text).join(' ')), seconds),
+    pace: paceOf(voiced.reduce((n, t) => n + Math.min(countWords(t.text), t.heard ?? Infinity), 0), seconds),
     fillers: fillersIn(text),
     scoring: { version: FLUENCY_VERSION, engine: mode }
   }

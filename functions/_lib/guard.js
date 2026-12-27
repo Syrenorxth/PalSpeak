@@ -1,7 +1,7 @@
 // Lớp bảo vệ chung cho mọi API của PalSpeak: chặn yêu cầu không hợp lệ TRƯỚC khi gọi (và trả tiền cho) nhà cung cấp AI.
 //
 // Biến môi trường (Cloudflare Pages > Settings > Variables and Secrets):
-//   AI_API_KEY                        Secret, bắt buộc với AI thật
+//   AI_API_KEY                        Secret, chỉ cần khi dùng OpenAI hoặc Gemini; AI_PROVIDER=cloudflare thì không cần
 //   AI_ACCESS_CODE                    Secret. Bắt buộc khi chưa bật tài khoản; khi đã bật thì chỉ cần cho tài khoản demo
 //   AI_PROVIDER                       "cloudflare" hoặc "simulated" (xem provider.js); để trống thì dùng AI_API_KEY
 //   AI_BASE_URL, AI_MODEL             nhà cung cấp và model

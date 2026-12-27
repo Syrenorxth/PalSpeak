@@ -11,8 +11,9 @@ dist-cloud
 .dev.vars
 .dev.vars.*
 
-# File tạm của Cloudflare và kiểm thử
+# File tạm của Cloudflare và kiểm thử. wrangler.toml chỉ dùng trên máy: đưa lên GitHub sẽ khóa cấu hình trên dashboard.
 .wrangler
+/wrangler.toml
 test-results
 playwright-report
 coverage

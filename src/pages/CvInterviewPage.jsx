@@ -187,7 +187,7 @@ export default function CvInterviewPage({ source, resume: wantsResume }) {
               <p className="muted small">Câu hỏi sẽ đào sâu đúng dự án bạn ghi trong CV và hỏi vào những kỹ năng JD yêu cầu mà CV còn thiếu.</p>
               <p className="muted small cv-privacy">
                 <Icon name="shield" size={14} /> {AI_ENABLED
-                  ? 'Nội dung CV và JD được gửi tới nhà cung cấp AI (OpenAI hoặc Google Gemini) để phân tích. '
+                  ? 'Nội dung CV và JD được gửi tới nhà cung cấp AI (OpenAI, Google Gemini hoặc Cloudflare) để phân tích. '
                   : 'Ở chế độ demo, CV và JD chỉ được xử lý trên trình duyệt này. '}
                 PalSpeak không lưu toàn văn CV/JD, nhưng giữ kết quả quét, bản tóm tắt và câu hỏi trong lịch sử {user.remote ? 'của tài khoản trên máy chủ' : 'trên trình duyệt này'}. Nên xóa số điện thoại, địa chỉ và giấy tờ cá nhân trước khi gửi. <Link to="/terms">Xem quyền riêng tư</Link>
               </p>

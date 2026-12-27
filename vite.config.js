@@ -47,7 +47,8 @@ function securityHeaders() {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const simulated = env.AI_PROVIDER === 'simulated'
-  const enabled = Boolean(env.AI_API_KEY) || env.AI_ENABLED === 'true' || simulated
+  const enabled = Boolean(env.AI_API_KEY) || env.AI_ENABLED === 'true' || simulated ||
+    (env.AI_PROVIDER === 'cloudflare' && Boolean(env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN))
 
   // Trên Cloudflare, bước build không thấy Secret nên cần đặt ACCOUNTS_ENABLED=true.
   const accounts = env.ACCOUNTS_ENABLED === 'true' || Boolean(env.GOOGLE_CLIENT_ID) || env.AUTH_PROVIDER === 'simulated'

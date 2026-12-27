@@ -68,7 +68,7 @@ Khôi phục bản cũ có thể làm sống lại tài khoản đã xóa; sau k
 | Dấu hiệu | Làm ngay | Sau đó |
 |---|---|---|
 | Lỗi sau khi phát hành | **Rollback** trên Cloudflare Pages | Sửa trên nhánh, chạy đủ kiểm thử |
-| Chi phí tăng bất thường | Xóa `AI_API_KEY` (hoặc `AZURE_SPEECH_KEY`) rồi triển khai lại; app tự về chế độ demo | Xem `ai_usage` theo `user_id`, hạ trần |
+| Chi phí tăng bất thường | Xóa `AI_API_KEY` hoặc `CLOUDFLARE_API_TOKEN` (và `AZURE_SPEECH_KEY`), đặt `AI_ENABLED=false`, rồi triển khai lại; app tự về chế độ demo | Xem `ai_usage` theo `user_id`, hạ trần |
 | Lộ khóa | Thu hồi khóa ở nhà cung cấp trước, tạo khóa mới, triển khai lại | Tìm nơi lộ; không chỉ xóa khỏi code vì Git vẫn còn |
 | Nhà cung cấp AI ngừng | Không cần làm gì: người dùng thử lại hoặc chuyển sang demo, câu đã trả lời vẫn còn | Đổi `AI_PROVIDER`, `AI_MODEL` nếu kéo dài |
 | Cơ sở dữ liệu hỏng | `/api/health` trả 503; buổi luyện được giữ trên trình duyệt và tự gửi lại | Khôi phục theo mục 3 |

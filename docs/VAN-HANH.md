@@ -2,7 +2,7 @@
 
 Không có bước nào dưới đây là bắt buộc để chạy bản demo. Chỉ làm khi muốn bật tài khoản thật.
 
-## 1. Bật tài khoản Google và cơ sở dữ liệu
+## 1. Bật tài khoản (email, Google) và cơ sở dữ liệu
 
 1. Tạo cơ sở dữ liệu: `npx wrangler d1 create palspeak`. Nên tạo riêng một cái cho bản xem trước (preview) và một cái cho bản chính.
 2. Chép `wrangler.example.toml` thành `wrangler.toml`, điền `database_id`, rồi tạo bảng: `npx wrangler d1 migrations apply palspeak --remote`.
@@ -14,6 +14,11 @@ Không có bước nào dưới đây là bắt buộc để chạy bản demo. 
 3. Tạo OAuth client loại **Web application** tại console.cloud.google.com → **APIs & Services → Credentials**. Mục *Authorized redirect URIs* điền đúng
    `https://<tên miền>/api/auth/callback` (mỗi tên miền một dòng).
 4. Đặt trên Cloudflare Pages: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (loại **Secret**), `ACCOUNTS_ENABLED=true`, rồi triển khai lại.
+   Bấm đăng nhập Google mà quay về với `error=google_config` (log ghi `Google trả lỗi 401`): `GOOGLE_CLIENT_SECRET` trên Cloudflare sai hoặc đã bị thay. Dán lại rồi **triển khai lại**, vì Secret mới chỉ có hiệu lực từ lần triển khai sau.
+
+**Đăng nhập bằng email và mật khẩu** bật cùng lúc với Google và cần migration `0003`. Trình duyệt băm mật khẩu (PBKDF2, 600.000 vòng) rồi mới gửi; máy chủ băm thêm với muối riêng, nên không ai đọc được mật khẩu.
+Chưa có dịch vụ gửi email nên **email đăng ký chưa được xác minh** và không có thư đặt lại mật khẩu. Người quên mật khẩu đăng nhập Google bằng đúng email đó, rồi đặt mật khẩu mới trong Hồ sơ & cài đặt.
+Vì vậy quyền nhà trường chỉ có khi đăng nhập bằng Google. Sai mật khẩu quá 10 lần trong 15 phút thì email đó bị tạm chặn đăng nhập bằng mật khẩu.
 
 Khi đã bật tài khoản, người đăng nhập dùng AI theo hạn mức riêng và không cần mã truy cập. `AI_ACCESS_CODE` chỉ còn cần nếu muốn cho tài khoản demo dùng AI.
 
@@ -53,7 +58,7 @@ Khôi phục bản cũ có thể làm sống lại tài khoản đã xóa; sau k
 ## 4. Phát hành và quay lui
 
 1. Triển khai bản xem trước → thử đăng nhập, luyện một buổi, xem lại lịch sử.
-2. Sao lưu, chạy `d1 migrations apply ... --remote`, rồi mới triển khai bản chính. Migration chỉ được **thêm** bảng hoặc cột để bản cũ vẫn chạy được.
+2. Sao lưu, chạy `d1 migrations apply ... --remote`, rồi mới triển khai bản chính. **Phải chạy migration trước khi triển khai mã mới** (thiếu bảng `password_logins` thì mọi tài khoản đều không vào được). Migration chỉ được **thêm** bảng hoặc cột để bản cũ vẫn chạy được.
 3. Hỏng thì chọn bản triển khai trước trên Cloudflare Pages → **Rollback**. Không cần quay lui cơ sở dữ liệu.
 
 ## 5. Theo dõi và cảnh báo

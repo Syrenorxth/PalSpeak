@@ -1,6 +1,7 @@
 // GET /api/auth/callback: Google gọi về sau khi người dùng đồng ý. Tạo hoặc mở tài khoản, mở phiên, rồi về trang đang xem.
 import { ApiError } from '../../_lib/errors.js'
 import { googleIdentity } from '../../_lib/google.js'
+import { PASSWORD_SUB } from '../../_lib/password.js'
 import { account, openSession, readCookie, setCookie, simulatedLogin } from '../../_lib/users.js'
 
 // Chỉ trên máy lập trình viên: đăng nhập thử bằng một tên bất kỳ, không gọi Google.
@@ -31,6 +32,16 @@ export const onRequestGet = account(async ({ env, db, request }) => {
     if (!query.get('code')) return back('/#/login') // người dùng bấm hủy ở trang Google
     const who = simulatedLogin(env) ? pretend(query.get('code')) : await googleIdentity(env, request, query.get('code'), nonce)
     if (simulatedLogin(env) && who.email.startsWith('truong')) await pretendSchool(db, who)
+    // Đã đăng ký bằng email này: Google chứng minh người này là chủ email nên nối vào tài khoản đó. Mật khẩu và phiên cũ bị bỏ,
+    // và phải đồng ý điều khoản lại, vì người đăng ký trước có thể không phải chủ email. Muốn dùng lại mật khẩu thì đặt mới trong Hồ sơ & cài đặt.
+    const old = await db.prepare('SELECT id FROM users WHERE google_sub = ?1 AND NOT EXISTS (SELECT 1 FROM users WHERE google_sub = ?2)').bind(PASSWORD_SUB + who.email, who.sub).first('id')
+    if (old) {
+      await db.batch([
+        db.prepare('UPDATE users SET google_sub = ?2, terms_version = 0 WHERE id = ?1').bind(old, who.sub),
+        db.prepare('DELETE FROM password_logins WHERE user_id = ?1').bind(old),
+        db.prepare('DELETE FROM auth_sessions WHERE user_id = ?1').bind(old)
+      ])
+    }
     // sub không bao giờ đổi, còn email có thể đổi: nhận ra người dùng bằng sub và cập nhật email.
     const id = await db.prepare(
       `INSERT INTO users (id, google_sub, email, name, created_at) VALUES (?1, ?2, ?3, ?4, ?5)

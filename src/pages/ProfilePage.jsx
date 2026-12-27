@@ -9,6 +9,7 @@ import { AI_ENABLED } from '../lib/aiClient.js'
 import { removeDraft } from '../services/drafts.js'
 import { navigate } from '../router.jsx'
 import { useApp } from '../context/AppContext.jsx'
+import PasswordCard from '../components/PasswordCard.jsx'
 import { api } from '../services/remote.js'
 import { DEFAULT_PREFS } from '../services/auth.js'
 import { CAREERS, DEFAULT_CAREER } from '../data/content.js'
@@ -148,6 +149,8 @@ export default function ProfilePage() {
           )}
 
           {!isSchool && user.remote && <ClassMembership />}
+
+          {user.remote && <PasswordCard />}
 
           {!isSchool && AI_ENABLED && !user.remote && (
             <section className="card">

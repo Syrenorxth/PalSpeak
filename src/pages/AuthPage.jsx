@@ -5,18 +5,17 @@ import Icon from '../components/Icons.jsx'
 import Mascot, { FloatingChips, Sparkles } from '../components/Mascot.jsx'
 import { Link } from '../router.jsx'
 import { useApp } from '../context/AppContext.jsx'
-import { listUsers } from '../services/auth.js'
+import { MIN_PASSWORD } from '../lib/passwordKey.js'
 import { ACCOUNTS, loginUrl } from '../services/remote.js'
 
 const ERRORS = {
   state: 'Phiên đăng nhập đã hết hạn. Hãy thử lại.',
-  email: 'Tài khoản Google này chưa xác minh email nên chưa dùng được.'
+  email: 'Tài khoản Google này chưa xác minh email nên chưa dùng được.',
+  google_config: 'Đăng nhập Google đang được cấu hình sai ở máy chủ. Hãy dùng email và mật khẩu, và báo cho nhóm PalSpeak.'
 }
 
 export default function AuthPage({ mode, next, failed }) {
-  // Khi có tài khoản trên máy chủ, tài khoản cũ trên trình duyệt chỉ còn đăng nhập được, không tạo mới.
-  const [hasOld] = useState(() => listUsers().some((u) => !u.demo))
-  const isLogin = ACCOUNTS || mode === 'login'
+  const isLogin = mode === 'login'
   const { login, register, loginDemo, toast } = useApp()
   // Đăng nhập xong, App tự chuyển về trang "next" hoặc trang chính của tài khoản.
   const [form, setForm] = useState({ name: '', email: '', password: '', agree: false })
@@ -79,20 +78,9 @@ export default function AuthPage({ mode, next, failed }) {
         <div className="auth-card">
           <Mascot size={84} className="auth-mobile-mascot" wave={false} />
           <h1>{isLogin ? 'Đăng nhập' : 'Tạo tài khoản'}</h1>
-          {ACCOUNTS && (
-            <>
-              <p className="muted">Lần đầu đăng nhập, PalSpeak sẽ tự tạo tài khoản cho bạn.</p>
-              {failed && <div className="form-error" role="alert"><Icon name="alert" size={16} /> {ERRORS[failed] || 'Không đăng nhập được bằng Google. Hãy thử lại.'}</div>}
-              <a className="btn btn-primary block" href={loginUrl(next)}><Icon name="user" size={16} /> Đăng nhập bằng Google</a>
-            </>
-          )}
-          {!ACCOUNTS && <p className="muted">
-            {isLogin ? 'Chưa có tài khoản? ' : 'Đã có tài khoản? '}
-            <Link to={isLogin ? '/register' : '/login'}>{isLogin ? 'Đăng ký miễn phí' : 'Đăng nhập'}</Link>
-          </p>}
-          {ACCOUNTS && hasOld && <div className="divider"><span>hoặc tài khoản cũ trên trình duyệt này</span></div>}
+          {ACCOUNTS && failed && <div className="form-error" role="alert"><Icon name="alert" size={16} /> {ERRORS[failed] || 'Không đăng nhập được bằng Google. Hãy thử lại.'}</div>}
 
-          {(!ACCOUNTS || hasOld) && <form onSubmit={submit} className="form" noValidate>
+          <form onSubmit={submit} className="form" noValidate>
             {!isLogin && (
               <>
                 <label className="field">
@@ -108,10 +96,10 @@ export default function AuthPage({ mode, next, failed }) {
             <label className="field">
               <span className="field-row">
                 Mật khẩu
-                {isLogin && <button type="button" className="link-btn" onClick={() => toast('Bản thử nghiệm chưa hỗ trợ lấy lại mật khẩu. Hãy dùng tài khoản demo hoặc tạo tài khoản mới.', 'warn')}>Quên mật khẩu?</button>}
+                {isLogin && <button type="button" className="link-btn" onClick={() => toast(ACCOUNTS ? 'Hãy bấm Đăng nhập bằng Google với đúng email đã đăng ký, rồi đặt mật khẩu mới trong Hồ sơ & cài đặt.' : 'Bản thử nghiệm chưa hỗ trợ lấy lại mật khẩu. Hãy dùng tài khoản demo hoặc tạo tài khoản mới.', 'warn')}>Quên mật khẩu?</button>}
               </span>
               <span className="input-wrap">
-                <input type={showPass ? 'text' : 'password'} value={form.password} onChange={set('password')} placeholder={isLogin ? '••••••' : 'Ít nhất 6 ký tự'} autoComplete={isLogin ? 'current-password' : 'new-password'} required />
+                <input type={showPass ? 'text' : 'password'} value={form.password} onChange={set('password')} placeholder={isLogin ? '••••••' : `Ít nhất ${ACCOUNTS ? MIN_PASSWORD : 6} ký tự`} autoComplete={isLogin ? 'current-password' : 'new-password'} required />
                 <button type="button" className="icon-btn" onClick={() => setShowPass((s) => !s)} aria-label={showPass ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}><Icon name="eye" size={16} /></button>
               </span>
             </label>
@@ -125,7 +113,18 @@ export default function AuthPage({ mode, next, failed }) {
             <button className="btn btn-primary block" disabled={busy}>
               {busy ? 'Đang xử lý…' : isLogin ? 'Đăng nhập' : 'Tạo tài khoản'}
             </button>
-          </form>}
+          </form>
+
+          <p className="auth-switch">
+            {isLogin ? 'Chưa có tài khoản? ' : 'Đã có tài khoản? '}
+            <Link to={`${isLogin ? '/register' : '/login'}${next ? `?next=${encodeURIComponent(next)}` : ''}`}>{isLogin ? 'Đăng ký miễn phí' : 'Đăng nhập'}</Link>
+          </p>
+          {ACCOUNTS && (
+            <>
+              <div className="divider"><span>hoặc</span></div>
+              <a className="btn btn-ghost block" href={loginUrl(next)}><Icon name="user" size={16} /> Đăng nhập bằng Google</a>
+            </>
+          )}
 
           <p className="fine">Tài khoản nhà trường do nhóm PalSpeak duyệt, không tự đăng ký. Bạn có thể xem thử bằng tài khoản nhà trường demo.</p>
           <div className="divider"><span>hoặc dùng thử ngay</span></div>

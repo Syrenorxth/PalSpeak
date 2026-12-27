@@ -1,5 +1,5 @@
 // Trạng thái dùng chung toàn app: tài khoản, tiến độ, giao diện sáng/tối, thông báo.
-// Có hai loại tài khoản: trên trình duyệt (demo và tài khoản cũ) và trên máy chủ (user.remote, đăng nhập Google).
+// Có hai loại tài khoản: trên trình duyệt (demo và tài khoản cũ) và trên máy chủ (user.remote, đăng nhập bằng email hoặc Google).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as auth from '../services/auth.js'
 import * as remote from '../services/remote.js'
@@ -57,6 +57,12 @@ export function AppProvider({ children }) {
     return u
   }, [])
 
+  const enter = useCallback(({ user: u, progress }) => {
+    setUser(u)
+    setStore({ userId: u.id, data: progress, remote: true })
+    return u
+  }, [])
+
   const signOut = useCallback(() => {
     remote.forgetEntries()
     setUser(null)
@@ -67,15 +73,13 @@ export function AppProvider({ children }) {
   const retryBoot = useCallback(async () => {
     setBoot('loading')
     try {
-      const me = await remote.api('me')
-      setUser(me.user)
-      setStore({ userId: me.user.id, data: me.progress, remote: true })
+      enter(await remote.api('me'))
       setBoot('ready')
     } catch (e) {
       // 401: chưa đăng nhập. 'config': máy chủ chưa bật tài khoản, vẫn dùng được tài khoản demo.
       setBoot(e.status === 401 || e.code === 'config' ? 'ready' : 'error')
     }
-  }, [])
+  }, [enter])
   const [asks] = useState(boot === 'loading')
   useEffect(() => { if (asks) retryBoot() }, [asks, retryBoot])
 
@@ -115,8 +119,18 @@ export function AppProvider({ children }) {
     toasts,
     toast,
     dismissToast,
-    register: async (data) => signIn(await auth.register(data)),
-    login: async (data) => signIn(await auth.login(data)),
+    register: async (data) => (remote.ACCOUNTS ? enter(await remote.register(data)) : signIn(await auth.register(data))),
+    login: async (data) => {
+      if (!remote.ACCOUNTS) return signIn(await auth.login(data))
+      try {
+        return enter(await remote.login(data))
+      } catch (e) {
+        // Tài khoản cũ chỉ có trên trình duyệt này vẫn đăng nhập được.
+        const old = e.code === 'credentials' && await auth.login(data).catch(() => null)
+        if (!old) throw e
+        return signIn(old)
+      }
+    },
     loginDemo: async (role) => signIn(await auth.loginDemo(role)),
     logout: async ({ all = false } = {}) => {
       if (user?.remote) {
@@ -143,7 +157,7 @@ export function AppProvider({ children }) {
       } else await auth.deleteUser(user.id)
       signOut()
     }
-  }), [user, boot, retryBoot, store, setProgress, sync, theme, setTheme, toasts, toast, dismissToast, signIn, signOut])
+  }), [user, boot, retryBoot, store, setProgress, sync, theme, setTheme, toasts, toast, dismissToast, signIn, enter, signOut])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

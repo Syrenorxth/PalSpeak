@@ -28,10 +28,10 @@ export default function ConsentPage() {
         <h1>Trước khi bắt đầu</h1>
         <p>Bạn đang đăng nhập bằng <strong>{user.email}</strong>. Máy chủ PalSpeak sẽ lưu:</p>
         <ul className="ticks">
-          <li>tên, email và mã tài khoản Google của bạn;</li>
+          <li>tên, email{user.google && ' và mã tài khoản Google'} của bạn;</li>
           <li>hồ sơ luyện tập, câu trả lời dạng chữ, điểm và nhận xét của từng buổi.</li>
         </ul>
-        <p className="muted small">Không lưu mật khẩu, bản ghi âm hay toàn văn CV/JD. Nhà trường không xem được câu trả lời của bạn. Bạn có thể tải về hoặc xóa toàn bộ dữ liệu bất cứ lúc nào trong Hồ sơ & cài đặt.</p>
+        <p className="muted small">Không lưu mật khẩu Google, bản ghi âm hay toàn văn CV/JD. Nhà trường không xem được câu trả lời của bạn. Bạn có thể tải về hoặc xóa toàn bộ dữ liệu bất cứ lúc nào trong Hồ sơ & cài đặt.</p>
         <label className="check">
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
           <span>Tôi đồng ý với <Link to="/terms">điều khoản sử dụng và quyền riêng tư</Link>.</span>

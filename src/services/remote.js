@@ -3,6 +3,7 @@
 import { callApi } from '../lib/aiClient.js'
 import { loadProgress } from '../lib/progress.js'
 import { listUsers } from './auth.js'
+import { MIN_PASSWORD, cleanEmail, passwordKey } from '../lib/passwordKey.js'
 import { newId, storage } from './storage.js'
 
 /* global __ACCOUNTS__ */
@@ -10,6 +11,23 @@ export const ACCOUNTS = typeof __ACCOUNTS__ !== 'undefined' && __ACCOUNTS__
 
 export const api = (path, method = 'GET', body) => callApi(path, body ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { method })
 export const loginUrl = (next = '/login') => `/api/auth/google?next=${encodeURIComponent(next)}`
+
+// ---------- Email và mật khẩu ----------
+const checkPassword = (password) => { if (password.length < MIN_PASSWORD) throw new Error(`Mật khẩu cần ít nhất ${MIN_PASSWORD} ký tự.`) }
+export async function register({ name, email, password, agree }) {
+  if (!name.trim()) throw new Error('Vui lòng nhập họ tên.')
+  if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error('Email chưa đúng định dạng.')
+  checkPassword(password)
+  return api('auth/register', 'POST', { name, email: cleanEmail(email), key: await passwordKey(email, password), terms: agree })
+}
+export async function login({ email, password }) {
+  if (!email.trim() || !password) throw new Error('Vui lòng nhập email và mật khẩu.')
+  return api('auth/login', 'POST', { email: cleanEmail(email), key: await passwordKey(email, password) })
+}
+export async function setPassword(email, password) {
+  checkPassword(password)
+  return api('auth/password', 'POST', { key: await passwordKey(email, password) })
+}
 
 // ---------- Chi tiết từng buổi ----------
 // Lịch sử từ máy chủ chỉ có số liệu tóm tắt. Buổi vừa xong giữ sẵn ở đây để xem được ngay, kể cả khi chưa gửi xong.

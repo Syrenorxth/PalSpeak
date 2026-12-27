@@ -1,18 +1,33 @@
 // Nhà cung cấp AI. Mọi nhà cung cấp có cùng một giao diện:
 //   { name, simulated, complete({ task, system, user, schema, plain, data, temperature, timeoutMs }) → chuỗi JSON của AI }
 // AI_PROVIDER trống: AI thật qua API tương thích OpenAI (OpenAI, Google Gemini...), cần AI_API_KEY.
+// AI_PROVIDER=cloudflare: AI thật qua Cloudflare Workers AI, dùng chung CLOUDFLARE_ACCOUNT_ID và CLOUDFLARE_API_TOKEN với giọng nói.
 // AI_PROVIDER=simulated: AI mô phỏng (simulated.js), không cần key, không gọi mạng, luôn được ghi nhãn trong app.
 import { ApiError } from './errors.js'
 import { simulate } from './simulated.js'
 
 export const OUTPUT_TOKENS = 12_000
 const DEFAULT_MODEL = 'gpt-6-luna'
+const CLOUDFLARE_MODEL = '@cf/openai/gpt-oss-120b'
 
 export function createProvider(env) {
   if (env.AI_PROVIDER === 'simulated') return { name: 'simulated', simulated: true, complete: async (task) => simulate(task) }
+  if (env.AI_PROVIDER === 'cloudflare') return openAiCompatible(cloudflare(env))
   if (env.AI_PROVIDER && env.AI_PROVIDER !== 'openai') throw new ApiError(503, 'config', 'AI_PROVIDER trên máy chủ không hợp lệ.')
   if (!env.AI_API_KEY) throw new ApiError(503, 'config', 'Máy chủ chưa cấu hình AI_API_KEY.')
   return openAiCompatible(env)
+}
+
+// Workers AI có địa chỉ tương thích OpenAI. AI_BASE_URL, AI_API_KEY và AI_MODEL (của OpenAI hay Gemini) không dùng ở đây.
+function cloudflare(env) {
+  if (!env.CLOUDFLARE_API_TOKEN || !/^[\w-]+$/.test(env.CLOUDFLARE_ACCOUNT_ID || '')) throw new ApiError(503, 'config', 'Máy chủ chưa cấu hình CLOUDFLARE_ACCOUNT_ID hoặc CLOUDFLARE_API_TOKEN.')
+  return {
+    AI_BASE_URL: `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`,
+    AI_API_KEY: env.CLOUDFLARE_API_TOKEN,
+    AI_MODEL: env.CLOUDFLARE_AI_MODEL || CLOUDFLARE_MODEL,
+    AI_REASONING_EFFORT: env.AI_REASONING_EFFORT || 'low',
+    AI_OUTPUT_FORMAT: env.AI_OUTPUT_FORMAT
+  }
 }
 
 function openAiCompatible(env) {

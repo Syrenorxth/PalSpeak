@@ -126,7 +126,7 @@ Tài khoản và tiến độ lưu riêng trên từng máy, nên trên điện 
 | Người phỏng vấn | Đi theo kịch bản soạn sẵn, hỏi đào sâu theo quy tắc. | Câu hỏi chính giữ nguyên văn; AI viết lời dẫn theo vai và câu đào sâu dựa trên chính câu bạn vừa trả lời. |
 | Chấm điểm | **Điểm ước tính** theo quy tắc: từ ngữ đúng chủ đề, độ dài, cấu trúc câu. Phần lớn câu lạc đề hoặc nhồi từ khóa bị chấm dưới 5, nhưng quy tắc chỉ nhìn chữ nên vẫn có thể bỏ sót. | AI chấm và nhận xét chi tiết. |
 | Câu trả lời mẫu | Câu mẫu soạn sẵn. | AI viết lại dựa trên kinh nghiệm bạn đã kể. |
-| Cần gì | Không cần gì. | API key (OpenAI hoặc Google Gemini) và mạng Internet. |
+| Cần gì | Không cần gì. | Token Cloudflare hoặc API key (OpenAI, Google Gemini), và mạng Internet. |
 
 Thanh trên cùng của app cho biết đang ở chế độ nào: **Chế độ demo** hoặc **AI sẵn sàng**.
 Nếu AI lỗi giữa buổi, app giữ nguyên các câu đã trả lời và cho hai lựa chọn: **Thử lại** hoặc **Tiếp tục ở chế độ demo**.
@@ -139,9 +139,12 @@ và điểm tính theo quy tắc. App luôn ghi nhãn **AI mô phỏng** và **�
 ### Bật AI thật
 
 1. Trong thư mục dự án, sao chép file `.env.example` thành file mới tên `.env`.
-2. Mở `.env`, điền API key vào dòng `AI_API_KEY=`:
-   - **OpenAI:** lấy key tại platform.openai.com. Giữ nguyên `AI_BASE_URL` và `AI_MODEL=gpt-6-luna` (`gpt-4o-mini` ngừng hoạt động ngày 14/01/2027).
-   - **Google Gemini** (có gói miễn phí): lấy key tại aistudio.google.com, bỏ dấu `#` ở 4 dòng `AI_...` của "Cách 2"
+2. Mở **`.env`** (không phải `.env.example`, vì file mẫu được đưa lên GitHub) và chọn một cách:
+   - **Cloudflare** (dễ nhất, có mức miễn phí): đặt `AI_PROVIDER=cloudflare`, điền `CLOUDFLARE_ACCOUNT_ID` và `CLOUDFLARE_API_TOKEN` (quyền Workers AI). Token này dùng luôn cho giọng nói.
+     Miễn phí 10.000 neuron mỗi ngày, đặt lại lúc 7 giờ sáng giờ Việt Nam. Đo ngày 27/12/2026: một buổi 3 câu có đào sâu tốn khoảng 400 neuron, một lần đọc CV khoảng 200.
+     Đọc câu hỏi thành tiếng tốn khoảng 270 neuron mỗi 100 ký tự nên chỉ dùng khi trình duyệt không có giọng đọc.
+   - **OpenAI:** điền `AI_API_KEY`, lấy key tại platform.openai.com. Giữ nguyên `AI_BASE_URL` và `AI_MODEL=gpt-6-luna` (`gpt-4o-mini` ngừng hoạt động ngày 14/01/2027).
+   - **Google Gemini** (có gói miễn phí): điền `AI_API_KEY`, lấy key tại aistudio.google.com, bỏ dấu `#` ở 4 dòng `AI_...` của "Cách 2"
      và thêm dấu `#` vào 4 dòng của "Cách 1". Nếu báo lỗi tên model, kiểm tra tên model đang được hỗ trợ trên trang của Google.
 3. Tắt app (`Ctrl + C`) rồi chạy lại `npm run dev`. App chỉ đọc file `.env` lúc khởi động.
 
@@ -315,7 +318,7 @@ Tài khoản demo không bao giờ gửi dữ liệu luyện tập vào cơ sở
 - Lịch sử giữ **50 buổi** gần nhất.
 - Mật khẩu chỉ được băm đơn giản để mô phỏng; đây **không phải** cơ chế bảo mật của bản thật.
 - Khi trả lời bằng micro, Chrome/Edge gửi âm thanh lên máy chủ nhận diện giọng nói của Google/Microsoft; PalSpeak chỉ lưu phần chữ.
-- Ở chế độ AI thật, nội dung câu hỏi và câu trả lời (dạng chữ) cùng nội dung CV/JD được gửi tới OpenAI hoặc Google Gemini để xử lý.
+- Ở chế độ AI thật, nội dung câu hỏi và câu trả lời (dạng chữ) cùng nội dung CV/JD được gửi tới nhà cung cấp AI đang dùng (OpenAI, Google Gemini hoặc Cloudflare) để xử lý.
 - Không lưu toàn văn CV/JD; lịch sử có giữ kết quả quét, bản tóm tắt và câu hỏi.
 - Buổi phỏng vấn đang dở được lưu nháp trên trình duyệt, tự hết hạn sau 3 ngày. Tải lại trang rồi bấm **Tiếp tục** để làm tiếp.
 
@@ -464,7 +467,8 @@ Các hàm `/api/*` tính vào hạn mức miễn phí của Cloudflare Workers (
 2. Vào dash.cloudflare.com → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**, chọn repo PalSpeak.
 3. Cài đặt build: Framework preset **Vite** (hoặc None), Build command `npm run build`, Build output directory `dist`.
 4. Mục **Settings → Variables and Secrets**, thêm:
-   - `AI_API_KEY`: API key (chọn loại **Secret**);
+   - Dùng Cloudflare: `AI_PROVIDER` = `cloudflare`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (loại **Secret**), `SPEECH_ENABLED` = `true` nếu dùng cả giọng nói;
+   - Hoặc dùng OpenAI/Gemini: `AI_API_KEY`: API key (chọn loại **Secret**);
    - `AI_ACCESS_CODE`: mã truy cập do nhóm tự đặt, khó đoán (chọn loại **Secret**). **Thiếu mã này thì chế độ AI bị tắt**;
    - `AI_BASE_URL`, `AI_MODEL`, `AI_REASONING_EFFORT`: giống trong `.env.example`;
    - `AI_ENABLED` = `true` (để giao diện bật chế độ AI ngay cả khi lúc build không đọc được Secret).

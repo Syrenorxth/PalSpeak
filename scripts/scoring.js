@@ -33,7 +33,7 @@ async function aiScores() {
   }
   if (provider.simulated) console.log('CHÚ Ý: AI_PROVIDER=simulated, đây KHÔNG phải điểm của AI thật.')
   const out = {}
-  for (const s of SAMPLES) {
+  const one = async (s) => {
     // Mỗi câu là một buổi riêng, đi qua đúng lời nhắc, bước kiểm tra và trần điểm của app.
     const company = COMPANIES.find((c) => c.career === s.career)
     const setup = {
@@ -50,6 +50,7 @@ async function aiScores() {
       if (e.code === 'config') process.exit(1)
     }
   }
+  for (let i = 0; i < SAMPLES.length; i += 4) await Promise.all(SAMPLES.slice(i, i + 4).map(one)) // 4 câu một lúc
   console.log()
   return { name: provider.simulated ? 'AI mô phỏng' : 'AI thật', scores: out }
 }

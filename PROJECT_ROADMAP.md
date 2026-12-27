@@ -6,23 +6,23 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 
 **Order of work:** safety net → bug fixes → trustworthy AI → speaking practice → real accounts → school features → pronunciation → launch.
 
-## Progress (updated 25 December 2026)
+## Progress (updated 27 December 2026)
 
 | Phase | Status |
 |---|---|
 | 0: safety net | Done, merged in PR #1 (`7bdd66f`) |
 | 1: bugs and security | Done, merged in PR #2 (`262ac64`); deployment steps below are still open |
-| 2: trustworthy AI and scoring | Done, merged in PR #3 (`a6e3d46`); three checks below still need a provider key and team ratings |
-| 3: English speaking practice | Code complete on `feature/palspeak-remaining-phases`; real-microphone checks BLOCKED (need a person and devices) |
-| 4: real accounts and database | Code complete on the same branch; live Google and Cloudflare checks BLOCKED (need credentials) |
-| 5: real school dashboard | Done on the same branch |
-| 6: pronunciation evaluation | Code complete on the same branch; real Azure scoring BLOCKED (needs a key and speakers) |
-| 7: interface, performance, launch | Code complete on the same branch; launch checklist (section 5) still has items that need people or live services |
+| 2: trustworthy AI and scoring | Done, merged in PR #3 (`a6e3d46`); checked with real AI on 27 December; team ratings are still needed |
+| 3: English speaking practice | Code complete; merged in PR #4; real-microphone checks BLOCKED (need a person and devices) |
+| 4: real accounts and database | Code complete in PR #4; live Google and Cloudflare checks BLOCKED (need credentials) |
+| 5: real school dashboard | Done in PR #4 |
+| 6: pronunciation evaluation | Code complete in PR #4; real Azure scoring BLOCKED (needs a key and speakers) |
+| 7: interface, performance, launch | Code complete in PR #4; launch checklist (section 5) still has items that need people or live services |
 
 **Phase 2 acceptance**
 - [x] Every question has exactly one result, or the user sees a retry option
 - [x] Demo scoring: nonsense and off-topic samples score below 5; the app's own model answers score 8 or more
-- [ ] Real AI: the same check, using `npm run scoring -- --ai` (needs a provider key)
+- [ ] PARTIAL: real AI scored the off-topic and nonsense samples below 5 (`npm run scoring -- --ai`, 27 December); the app's own model answers were not scored with it
 - [ ] AI scores within 1.5 points of the human average on at least 80% of the 40 samples (needs a key and team ratings, see `scoring/README.md`)
 - [ ] One full live interview per language (needs a key)
 
@@ -31,7 +31,7 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 - [x] PASS: existing interview history opens unchanged, and speaking sessions change no interview score or point
 - [x] PASS (simulated input only): voice flow with a scripted recogniser, and real recording from Chromium's fake microphone sent through the server
 - [ ] BLOCKED: real microphone on Chrome, Edge and Android
-- [ ] BLOCKED: Cloudflare speech with a real token; free conversation and feedback with a real AI provider
+- [ ] PARTIAL: Cloudflare speech and speaking feedback work with a real token; free conversation with real AI NOT TESTED
 
 **Phase 4 acceptance**
 - [x] PASS (simulated sign-in, SQLite, and local Cloudflare D1): one account shows the same history on two devices
@@ -77,9 +77,17 @@ Notes: button text on orange changed from white to dark purple because white rea
 - With real AI, the server caps nonsense and manipulation. Off-topic answers rely on the AI's own judgement.
 - Main questions are now asked word for word; the AI writes only the greeting, the short reactions and the follow-up questions
 
+**First run with real services (27 December 2026)**
+- [x] PASS: full interviews in English and Vietnamese, CV analysis and speaking feedback with `gpt-oss-120b` on Cloudflare Workers AI (`AI_PROVIDER=cloudflare`), including one interview through the real interface
+- [x] PASS: off-topic, nonsense and score-begging answers scored below 2.5 out of 10. The 40 samples averaged 7.8 (strong), 6.4 (average) and 3.1 (weak). These labels are the authors' intent, not human ratings.
+- [x] PASS: Cloudflare speech both ways, using one computer-generated English sentence
+- Measured: replies usually 1 to 5 s (slowest 28 s), scoring 16 to 31 s, about 400 neurons per three-question interview, so roughly 20 a day on the free allowance
+- Limitation: a CV sample answer added technical details that were not in the CV. Students should correct sample answers before using them.
+- Still open: human ratings, real microphones, Vietnamese speech recognition, live deployment
+
 **Next steps**
-1. Review the pull request from `feature/palspeak-remaining-phases` (Phases 3 to 7)
-2. Add a provider key to the local `.env`, collect team ratings and finish the three open Phase 2 checks
+1. Collect team ratings in `scoring/ratings/` and test real microphones
+2. Deploy to Cloudflare Pages and set a spending limit if the plan is paid
 3. Finish the pending Phase 1 deployment items
 
 ## 1. What was real and what was simulated at the audit

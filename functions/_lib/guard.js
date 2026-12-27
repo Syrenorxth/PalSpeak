@@ -3,7 +3,7 @@
 // Biến môi trường (Cloudflare Pages > Settings > Variables and Secrets):
 //   AI_API_KEY                        Secret, bắt buộc với AI thật
 //   AI_ACCESS_CODE                    Secret. Bắt buộc khi chưa bật tài khoản; khi đã bật thì chỉ cần cho tài khoản demo
-//   AI_PROVIDER                       "simulated" để dùng AI mô phỏng, không cần key (xem provider.js)
+//   AI_PROVIDER                       "cloudflare" hoặc "simulated" (xem provider.js); để trống thì dùng AI_API_KEY
 //   AI_BASE_URL, AI_MODEL             nhà cung cấp và model
 //   AI_REASONING_EFFORT, AI_OUTPUT_FORMAT   tùy chọn
 //   AI_LIMIT_PER_MINUTE, AI_LIMIT_PER_DAY   tùy chọn
@@ -120,7 +120,7 @@ async function run(request, env, work, { create, audio }) {
 
   const now = Date.now()
   const perMinute = limitOf(env.AI_LIMIT_PER_MINUTE, LIMITS.perMinute)
-  const ip = await ipOf(request, env.AI_API_KEY)
+  const ip = await ipOf(request, env.AI_API_KEY || env.CLOUDFLARE_API_TOKEN)
   // Đếm cả lượt sai mã để không dò được mã truy cập.
   if (hitMemory(`ip:${ip}`, MINUTE, now) > perMinute) throw tooFast()
 

@@ -34,6 +34,17 @@ describe('AI thật', () => {
     expect(bodyOf()).toEqual({ model: 'gpt-6-luna', messages: expect.any(Array), max_completion_tokens: OUTPUT_TOKENS, reasoning_effort: 'low' })
   })
 
+  it('Cloudflare: dùng token Cloudflare, bỏ qua cấu hình OpenAI còn trong .env', async () => {
+    const env = { AI_PROVIDER: 'cloudflare', CLOUDFLARE_ACCOUNT_ID: 'acc1', CLOUDFLARE_API_TOKEN: 'cf-token', AI_BASE_URL: 'https://api.openai.com/v1', AI_API_KEY: 'openai-key', AI_MODEL: 'gpt-6-luna' }
+    const provider = createProvider(env)
+    expect(provider.simulated).toBe(false)
+    await provider.complete(request)
+    expect(http.mock.lastCall[0]).toBe('https://api.cloudflare.com/client/v4/accounts/acc1/ai/v1/chat/completions')
+    expect(http.mock.lastCall[1].headers.Authorization).toBe('Bearer cf-token')
+    expect(bodyOf()).toMatchObject({ model: '@cf/openai/gpt-oss-120b', max_tokens: OUTPUT_TOKENS, reasoning_effort: 'low' })
+    for (const bad of [{ CLOUDFLARE_API_TOKEN: '' }, { CLOUDFLARE_ACCOUNT_ID: '' }, { CLOUDFLARE_ACCOUNT_ID: '../x' }]) expect(() => createProvider({ ...env, ...bad })).toThrow('CLOUDFLARE')
+  })
+
   it.each([
     ['mất kết nối', async () => { throw new TypeError('ECONNREFUSED test-key') }, 502, 'provider'],
     ['quá lâu', async () => { throw new DOMException('x', 'TimeoutError') }, 504, 'timeout'],

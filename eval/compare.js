@@ -4,7 +4,7 @@ import { averageOf } from '../src/lib/scoring.js'
 import { questionOf } from './questions.js'
 
 const IDS = CRITERIA.map((c) => c.id)
-export const TARGET = { within: 1.5, share: 0.8 } // tiêu chuẩn hoàn thành Phase 2 trong PROJECT_ROADMAP.md
+export const TARGET = { within: 1.5, share: 0.8 } // tiêu chuẩn hoàn thành Phase 2 trong docs/PROJECT_ROADMAP.md
 
 // ---------- CSV ----------
 const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`

@@ -5,7 +5,7 @@ import { createMockSession, mockEvaluate, mockReply, mockStart } from '../../src
 import { recordOf } from '../../src/lib/aiEngine.js'
 import { pointsForResult } from '../../src/lib/progress.js'
 import { ACCOUNT_ROUTES } from '../../scripts/localApi.js'
-import { ANSWERS, ORIGIN, device, signUp } from './accounts.js'
+import { ANSWERS, ORIGIN, device, signUp } from './helpers/accounts.js'
 
 let server
 beforeEach(async () => { server = await device.server() })

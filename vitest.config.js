@@ -5,7 +5,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/unit/**/*.test.js'],
-    setupFiles: ['tests/unit/setup.js'],
+    setupFiles: ['tests/unit/helpers/setup.js'],
     restoreMocks: true,
     unstubGlobals: true
   }

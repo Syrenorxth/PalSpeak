@@ -4,7 +4,7 @@ import { schoolSql } from '../../scripts/school.js'
 import { toCsv } from '../../src/lib/format.js'
 import { register } from '../../src/services/auth.js'
 import { localReport } from '../../src/services/schoolData.js'
-import { ANSWERS, device, signUp } from './accounts.js'
+import { ANSWERS, device, signUp } from './helpers/accounts.js'
 
 let server
 beforeEach(async () => { server = await device.server() })

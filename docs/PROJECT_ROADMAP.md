@@ -23,7 +23,7 @@ Based on an audit of commit `79369e8`, before Phase 0. Line numbers in the phase
 - [x] Every question has exactly one result, or the user sees a retry option
 - [x] Demo scoring: nonsense and off-topic samples score below 5; the app's own model answers score 8 or more
 - [ ] PARTIAL: real AI scored the off-topic and nonsense samples below 5 (`npm run scoring -- --ai`, 27 December); the app's own model answers were not scored with it
-- [ ] AI scores within 1.5 points of the human average on at least 80% of the 40 samples (needs a key and team ratings, see `scoring/README.md`)
+- [ ] AI scores within 1.5 points of the human average on at least 80% of the 40 samples (needs a key and team ratings, see `eval/README.md`)
 - [ ] One full live interview per language (needs a key)
 
 **Phase 3 acceptance**
@@ -90,7 +90,7 @@ Notes: button text on orange changed from white to dark purple because white rea
 - Still open: human ratings, real microphones, Vietnamese speech recognition, live deployment
 
 **Next steps**
-1. Collect team ratings in `scoring/ratings/` and test real microphones
+1. Collect team ratings in `eval/ratings/` and test real microphones
 2. Deploy to Cloudflare Pages and set a spending limit if the plan is paid
 3. Finish the pending Phase 1 deployment items
 

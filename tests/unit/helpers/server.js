@@ -11,7 +11,7 @@ export const completion = (content) => Response.json({ choices: [{ message: { co
 // Nạp lại các hàm máy chủ để bộ đếm trong bộ nhớ bắt đầu từ 0.
 export async function loadRoutes() {
   vi.resetModules()
-  return (await import('../../scripts/localApi.js')).AI_ROUTES
+  return (await import('../../../scripts/localApi.js')).AI_ROUTES
 }
 
 export const requestTo = (path, body, { origin = ORIGIN, code = 'mã-lớp', ip = '1.1.1.1' } = {}) => new Request(`${ORIGIN}${path}`, {

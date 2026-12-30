@@ -3,7 +3,7 @@ import { ACTIVITIES, ROLEPLAYS, SHADOWING, SPEAKING_LEVELS, TOPIC_PROMPTS, findI
 import { analyzeSpeaking, compareSpeech, fillersIn, grammarIn, paceOf, vocabularyOf } from '../../src/lib/fluency.js'
 import { loadProgress, recordSpeaking, resetProgress, saveProgress, statsOf } from '../../src/lib/progress.js'
 import { awardBadges } from '../../src/lib/achievements.js'
-import { ENV, SIMULATED, connect, sentTo } from './server.js'
+import { ENV, SIMULATED, connect, sentTo } from './helpers/server.js'
 
 describe('nội dung luyện nói', () => {
   it('mã bài không trùng và mỗi trình độ có đủ bài chạy không cần mạng', () => {

@@ -124,12 +124,25 @@ describe('số liệu', () => {
     await practise(an, 'after-00002')
     server.sqlite.exec("UPDATE practice_sessions SET imported = 1 WHERE id = 'after-00002'")
     const r = await report(staff)
-    expect(r.students[0]).toMatchObject({ sessions: 1, topics: 1, lastActive: 0 })
-    expect(r.students[0].avg).toBeGreaterThan(5)
+    // Buổi chấm bằng quy tắc demo chỉ được đếm, không có điểm.
+    expect(r.students[0]).toMatchObject({ sessions: 1, scored: 0, avg: null, criteria: null, topics: 1, lastActive: 0 })
     expect(r.weeks.at(-1).value).toBe(1)
     expect(r.modes).toEqual(['demo'])
     const text = JSON.stringify(r)
     for (const secret of ['backend', 'an@simulated.local', 'after-0']) expect(text).not.toContain(secret)
+  })
+
+  it('điểm trung bình chỉ lấy từ buổi do AI thật chấm, không trộn với điểm ước tính', async () => {
+    const staff = await school('a')
+    const c = await newClass(staff)
+    const an = await signUp(server, 'an')
+    await join(an, c.code)
+    await practise(an, 'demo-00001')
+    await practise(an, 'real-00001')
+    server.sqlite.exec("UPDATE practice_sessions SET mode = 'ai', avg = 8, relevance = 9, clarity = 8, structure = 7 WHERE id = 'real-00001'")
+    const r = await report(staff)
+    expect(r.students[0]).toMatchObject({ sessions: 2, scored: 1, avg: 8, criteria: { relevance: 9, clarity: 8, structure: 7 } })
+    expect(r.modes.sort()).toEqual(['ai', 'demo'])
   })
 
   it('trường này không xem hay sửa được lớp của trường khác', async () => {

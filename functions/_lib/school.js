@@ -29,6 +29,9 @@ export function readClass(input, old = {}) {
 // Điều kiện chung: thành viên của lớp thuộc đúng trường này, buổi luyện sau khi vào lớp.
 const MEMBERS = 'class_members m JOIN classes c ON c.id = m.class_id AND c.school_id = ?1 JOIN users u ON u.id = m.user_id'
 const COUNTED = 'p.user_id = m.user_id AND p.imported = 0 AND p.answered = 1 AND p.created_at >= m.joined_at'
+// Điểm chỉ lấy từ buổi do AI thật chấm. Buổi chấm bằng quy tắc (demo, AI mô phỏng) chỉ là ước tính và lách được bằng từ khóa,
+// nên chỉ được đếm số buổi, không đưa vào điểm trung bình mà nhà trường dùng để tìm sinh viên cần hỗ trợ.
+const AI = "p.kind <> 'speaking' AND p.mode = 'ai'"
 
 export async function schoolReport(db, schoolId, now = Date.now()) {
   const since = now - WEEKS * 7 * DAY
@@ -37,7 +40,9 @@ export async function schoolReport(db, schoolId, now = Date.now()) {
     db.prepare(
       `SELECT u.name, c.id AS classId, c.name AS className,
          SUM(CASE WHEN p.kind <> 'speaking' THEN 1 ELSE 0 END) AS sessions, SUM(CASE WHEN p.kind = 'speaking' THEN 1 ELSE 0 END) AS speaking,
-         AVG(p.avg) AS avg, AVG(p.relevance) AS relevance, AVG(p.clarity) AS clarity, AVG(p.structure) AS structure,
+         SUM(CASE WHEN ${AI} THEN 1 ELSE 0 END) AS scored,
+         AVG(CASE WHEN ${AI} THEN p.avg END) AS avg, AVG(CASE WHEN ${AI} THEN p.relevance END) AS relevance,
+         AVG(CASE WHEN ${AI} THEN p.clarity END) AS clarity, AVG(CASE WHEN ${AI} THEN p.structure END) AS structure,
          COUNT(DISTINCT p.topic_id) AS topics, MAX(p.created_at) AS last
        FROM ${MEMBERS} LEFT JOIN practice_sessions p ON ${COUNTED}
        GROUP BY u.id ORDER BY u.name`
@@ -63,7 +68,7 @@ export async function schoolReport(db, schoolId, now = Date.now()) {
     // Không trả về email hay mã tài khoản: nhà trường không cần tới.
     students: students.results.map((s, i) => ({
       id: String(i), name: s.name, classId: s.classId, className: s.className, activated: true,
-      sessions: s.sessions || 0, speaking: s.speaking || 0, avg: s.avg,
+      sessions: s.sessions || 0, scored: s.scored || 0, speaking: s.speaking || 0, avg: s.avg,
       criteria: s.avg === null ? null : { relevance: s.relevance, clarity: s.clarity, structure: s.structure },
       topics: s.topics, lastActive: s.last === null ? null : Math.max(0, Math.floor((now - s.last) / DAY))
     })),

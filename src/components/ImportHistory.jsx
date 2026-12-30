@@ -29,7 +29,7 @@ export default function ImportHistory() {
   return (
     <section className="card import-card">
       <h2 className="block-title"><Icon name="download" size={18} /> Nhập lịch sử cũ trên trình duyệt này?</h2>
-      <p className="muted small">Các buổi đã nhập được đánh dấu riêng và không tính vào số liệu gửi nhà trường. Chỉ nhập lịch sử của chính bạn. Bản trên trình duyệt vẫn được giữ nguyên.</p>
+      <p className="muted small">Các buổi đã nhập được đánh dấu riêng và không tính vào số liệu gửi nhà trường. Điểm rèn luyện được chấm lại bằng quy tắc demo, nên có thể khác với trên trình duyệt. Chỉ nhập lịch sử của chính bạn. Bản trên trình duyệt vẫn được giữ nguyên.</p>
       <div className="btn-list">
         {sources.map((s) => (
           <button key={s.id} className="btn btn-primary small" disabled={Boolean(busy)} onClick={() => take(s)}>

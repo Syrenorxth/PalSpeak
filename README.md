@@ -33,8 +33,8 @@ Sinh viên chọn ngành (**IT, Marketing, Tài chính – Kế toán, Kinh doan
 
 ## 1. Chuẩn bị
 
-Chỉ cần cài một thứ là **Node.js bản 18 trở lên** (khuyên dùng bản LTS tại [nodejs.org](https://nodejs.org)).
-Đã thử chạy tốt trên Node 22.
+Chỉ cần cài một thứ là **Node.js bản 22.16 trở lên** (khuyên dùng bản LTS mới nhất tại [nodejs.org](https://nodejs.org)).
+Bản cũ hơn sẽ bị `npm install` từ chối: thư viện đọc PDF cần Node 22.13, còn cơ sở dữ liệu chạy trên máy và kiểm thử cần 22.16.
 
 Kiểm tra đã cài chưa: mở Terminal và gõ
 
@@ -42,7 +42,7 @@ Kiểm tra đã cài chưa: mở Terminal và gõ
 node -v
 ```
 
-Nếu hiện `v18...`, `v20...`, `v22...` là được.
+Nếu hiện `v22.16` trở lên (ví dụ `v22.24.0`, `v24...`) là được. Nếu thấp hơn, cài bản mới tại nodejs.org. Ai dùng nvm thì chạy `nvm install 22` rồi `nvm use` với số bản vừa cài.
 
 Nên dùng **Chrome** hoặc **Edge** để mở app (trả lời bằng micro chỉ chạy trên hai trình duyệt này).
 
@@ -288,7 +288,7 @@ Ngoài điểm, mỗi câu còn có:
 | Việc | Điểm |
 |---|---|
 | Hoàn thành bài học trước phỏng vấn | +5 (mỗi chủ đề một lần) |
-| Hoàn thành một buổi phỏng vấn | Điểm trung bình × 3, làm tròn (tối đa 30) |
+| Hoàn thành một buổi phỏng vấn | Điểm trung bình × 3, làm tròn (tối đa 30). Buổi theo CV & JD chỉ được cộng khi AI thật chấm, vì câu hỏi do người dùng tạo |
 | Bật giới hạn thời gian trong buổi đó | +5 thưởng |
 
 **Mở khóa:**
@@ -493,7 +493,7 @@ npm run preview
 
 Khi `.env` không có API key, `npm run preview` chạy **chế độ demo**. Khi có key, lệnh này cũng gọi AI thật giống `npm run dev` (có tính phí).
 
-**Chạy kiểm thử** (cần Node.js 20.19 trở lên hoặc 22.13 trở lên; không gọi AI thật):
+**Chạy kiểm thử** (cần Node.js 22.16 trở lên; không gọi AI thật):
 
 ```bash
 npm run lint

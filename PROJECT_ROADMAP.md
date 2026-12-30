@@ -70,6 +70,10 @@ Notes: button text on orange changed from white to dark purple because white rea
 - [ ] Test with a real AI provider, a real microphone, Safari, Firefox and the live Cloudflare site
 
 **Known limitations**
+- School reports average only AI-scored sessions. Demo and simulated sessions are counted but not scored, so a pilot without an AI key shows activity but no scores.
+- CV & JD sessions earn points only when real AI scores them. The question list still comes from the browser, so with AI a student could still write easy questions; a receipt from `/api/cv/analyze` for the plan would close this.
+- Imported browser history is rescored with the demo rules and earns no time bonus. Sessions whose questions are no longer in the bank, and CV sessions, are kept for viewing but earn no points and unlock nothing.
+- Points can still be earned by repeating the same topic; there is no daily cap or diminishing reward yet.
 - A silent interview earns no points but still appears in history and may count towards badges
 - Demo and simulated scores are estimates from rules. The rules see words, not meaning: an answer to a closely related question can still pass.
 - Off-topic detection is weaker for Vietnamese questions generated from a CV

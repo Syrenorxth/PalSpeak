@@ -159,7 +159,7 @@ export default function CvInterviewPage({ source, resume: wantsResume }) {
     go('interview')
   }
 
-  // Lưu vào lịch sử và cộng điểm rèn luyện giống buổi luyện theo lộ trình.
+  // Lưu vào lịch sử. Chỉ cộng điểm rèn luyện khi AI thật chấm (pointsForSession trong src/lib/progress.js).
   const finish = (evaluation, record) => {
     const a = setup.custom
     session.finish(evaluation, {
@@ -331,7 +331,7 @@ export default function CvInterviewPage({ source, resume: wantsResume }) {
             <button className="btn btn-primary block" onClick={start}>
               <Icon name="mic" size={16} /> Bắt đầu phỏng vấn
             </button>
-            <p className="fine">Kết quả được lưu vào lịch sử và cộng điểm rèn luyện như buổi luyện thường.</p>
+            <p className="fine">Kết quả được lưu vào lịch sử. Chỉ buổi do AI thật chấm mới được cộng điểm rèn luyện, vì ở chế độ demo câu hỏi do chính bạn tạo.</p>
           </aside>
         </section>
       )}

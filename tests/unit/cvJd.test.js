@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import JSZip from 'jszip'
 import { analyzeCvJd, readFileText } from '../../src/lib/cvJd.js'
-import { SIMULATED, connect } from './server.js'
+import { SIMULATED, connect } from './helpers/server.js'
 
 const cv = 'Nguyen Van A. Project: shop website built with React, 3 members, I did the frontend. Skills: React, SQL, English, Git.'
 const jd = 'Công ty ABC tuyển Fresher Frontend Developer. Mô tả: làm việc với React, TypeScript, CSS, Git.'

@@ -33,8 +33,8 @@ Sinh viên chọn ngành (**IT, Marketing, Tài chính – Kế toán, Kinh doan
 
 ## 1. Chuẩn bị
 
-Chỉ cần cài một thứ là **Node.js bản 18 trở lên** (khuyên dùng bản LTS tại [nodejs.org](https://nodejs.org)).
-Đã thử chạy tốt trên Node 22.
+Chỉ cần cài một thứ là **Node.js bản 22.16 trở lên** (khuyên dùng bản LTS mới nhất tại [nodejs.org](https://nodejs.org)).
+Bản cũ hơn sẽ bị `npm install` từ chối: thư viện đọc PDF cần Node 22.13, còn cơ sở dữ liệu chạy trên máy và kiểm thử cần 22.16.
 
 Kiểm tra đã cài chưa: mở Terminal và gõ
 
@@ -42,7 +42,7 @@ Kiểm tra đã cài chưa: mở Terminal và gõ
 node -v
 ```
 
-Nếu hiện `v18...`, `v20...`, `v22...` là được.
+Nếu hiện `v22.16` trở lên (ví dụ `v22.24.0`, `v24...`) là được. Nếu thấp hơn, cài bản mới tại nodejs.org. Ai dùng nvm thì chạy `nvm install 22` rồi `nvm use` với số bản vừa cài.
 
 Nên dùng **Chrome** hoặc **Edge** để mở app (trả lời bằng micro chỉ chạy trên hai trình duyệt này).
 
@@ -272,7 +272,7 @@ Mỗi câu hỏi được chấm theo thang 10 với 3 tiêu chí:
 
 - Tiêu chí, trọng số, mốc điểm và ngưỡng nằm trong `src/data/rubric.js`. Mỗi lần chỉnh phải tăng `SCORING_VERSION`.
 - Mỗi buổi lưu phiên bản và cách chấm (demo, AI mô phỏng, AI thật). App chỉ so sánh tiến bộ giữa các buổi được chấm cùng một cách.
-- Chưa có điểm của người chấm để đối chiếu, nên hãy coi điểm là gợi ý luyện tập. Cách thêm điểm của nhóm: `scoring/README.md`.
+- Chưa có điểm của người chấm để đối chiếu, nên hãy coi điểm là gợi ý luyện tập. Cách thêm điểm của nhóm: `eval/README.md`.
 
 Ngoài điểm, mỗi câu còn có:
 
@@ -288,7 +288,7 @@ Ngoài điểm, mỗi câu còn có:
 | Việc | Điểm |
 |---|---|
 | Hoàn thành bài học trước phỏng vấn | +5 (mỗi chủ đề một lần) |
-| Hoàn thành một buổi phỏng vấn | Điểm trung bình × 3, làm tròn (tối đa 30) |
+| Hoàn thành một buổi phỏng vấn | Điểm trung bình × 3, làm tròn (tối đa 30). Buổi theo CV & JD chỉ được cộng khi AI thật chấm, vì câu hỏi do người dùng tạo |
 | Bật giới hạn thời gian trong buổi đó | +5 thưởng |
 
 **Mở khóa:**
@@ -353,12 +353,13 @@ PalSpeak/
 ├── vitest.config.js           # Cấu hình kiểm thử logic
 ├── playwright.config.js       # Cấu hình kiểm thử giao diện
 ├── .github/workflows/ci.yml   # Tự kiểm tra khi push lên main hoặc mở pull request
-├── tests/                     # unit/ (logic) và e2e/ (giao diện trên trình duyệt)
-├── scoring/                   # 40 câu trả lời mẫu và chỗ đặt điểm của người chấm (npm run scoring)
+├── tests/                     # unit/ (logic, file hỗ trợ ở unit/helpers/) và e2e/ (giao diện trên trình duyệt)
+├── eval/                      # 40 câu trả lời mẫu và chỗ đặt điểm của người chấm (npm run scoring)
 ├── public/_headers            # Tiêu đề bảo mật và chính sách nội dung (CSP) cho Cloudflare Pages
 ├── migrations/                # Cấu trúc cơ sở dữ liệu Cloudflare D1
 ├── wrangler.example.toml      # Mẫu cấu hình Cloudflare
 ├── docs/VAN-HANH.md           # Triển khai, sao lưu, xử lý sự cố
+├── docs/PROJECT_ROADMAP.md    # Lộ trình phát triển và tiến độ từng phase
 ├── scripts/localApi.js, localDb.js # Chạy API và cơ sở dữ liệu trên máy
 ├── scripts/school.js          # In câu SQL để duyệt hoặc thu hồi nhà trường
 ├── scripts/scoring.js         # So sánh điểm của app với điểm của người chấm
@@ -493,7 +494,7 @@ npm run preview
 
 Khi `.env` không có API key, `npm run preview` chạy **chế độ demo**. Khi có key, lệnh này cũng gọi AI thật giống `npm run dev` (có tính phí).
 
-**Chạy kiểm thử** (cần Node.js 20.19 trở lên hoặc 22.13 trở lên; không gọi AI thật):
+**Chạy kiểm thử** (cần Node.js 22.16 trở lên; không gọi AI thật):
 
 ```bash
 npm run lint
@@ -505,7 +506,7 @@ npm run test:e2e
 `npm run test:e2e` có quét trợ năng tự động (axe), luyện chỉ bằng bàn phím và bề ngang 320 px. `npm run preview` áp dụng thật chính sách nội dung trong `public/_headers`,
 nên khi thêm dịch vụ bên ngoài phải sửa file đó.
 
-Lệnh `playwright install` chỉ cần chạy lần đầu. `npm run scoring` so sánh điểm của app với điểm người chấm (xem `scoring/README.md`).
+Lệnh `playwright install` chỉ cần chạy lần đầu. `npm run scoring` so sánh điểm của app với điểm người chấm (xem `eval/README.md`).
 
 ## 14. Phạm vi MVP
 

@@ -1,6 +1,6 @@
-// So sánh điểm của app với điểm do người chấm. Cách dùng: scoring/README.md
+// So sánh điểm của app với điểm do người chấm. Cách dùng: eval/README.md
 //   npm run scoring -- --sheet        tạo phiếu chấm trống
-//   npm run scoring                   chấm bằng quy tắc (demo) rồi so với phiếu trong scoring/ratings/
+//   npm run scoring                   chấm bằng quy tắc (demo) rồi so với phiếu trong eval/ratings/
 //   npm run scoring -- --ai           chấm bằng AI cấu hình trong .env (có tính phí nếu là AI thật)
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -9,16 +9,16 @@ import { averageOf, scoreAnswer } from '../src/lib/scoring.js'
 import { evaluateAnswers } from '../functions/api/interview/evaluate.js'
 import { createProvider } from '../functions/_lib/provider.js'
 import { COMPANIES, PERSONAS, careerById } from '../src/data/content.js'
-import { SAMPLES } from '../scoring/samples.js'
-import { questionOf } from '../scoring/questions.js'
-import { TARGET, compareScores, ratingSheet, readRatings } from '../scoring/compare.js'
+import { SAMPLES } from '../eval/samples.js'
+import { questionOf } from '../eval/questions.js'
+import { TARGET, compareScores, ratingSheet, readRatings } from '../eval/compare.js'
 
-const folder = fileURLToPath(new URL('../scoring/', import.meta.url))
+const folder = fileURLToPath(new URL('../eval/', import.meta.url))
 const args = process.argv.slice(2)
 
 if (args.includes('--sheet')) {
   writeFileSync(`${folder}phieu-cham.csv`, ratingSheet(SAMPLES))
-  console.log(`Đã tạo scoring/phieu-cham.csv với ${SAMPLES.length} câu. Gửi cho từng người chấm rồi lưu bản đã điền vào scoring/ratings/.`)
+  console.log(`Đã tạo eval/phieu-cham.csv với ${SAMPLES.length} câu. Gửi cho từng người chấm rồi lưu bản đã điền vào eval/ratings/.`)
   process.exit()
 }
 
@@ -77,7 +77,7 @@ for (const file of readdirSync(`${folder}ratings`).filter((f) => f.endsWith('.cs
 }
 
 if (!raters.length) {
-  console.log('\nChưa có điểm do người chấm trong scoring/ratings/, nên CHƯA kiểm tra được mức khớp với con người.')
+  console.log('\nChưa có điểm do người chấm trong eval/ratings/, nên CHƯA kiểm tra được mức khớp với con người.')
 } else {
   const r = compareScores(SAMPLES, raters, scores)
   console.log('\nmã    người  app   chênh')

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { encodeWav } from '../../src/lib/recorder.js'
 import { MAX_TTS_CHARS, SIMULATED_TRANSCRIPT, speechFeatures } from '../../functions/_lib/speech.js'
-import { ORIGIN, loadRoutes, requestTo } from './server.js'
+import { ORIGIN, loadRoutes, requestTo } from './helpers/server.js'
 
 const TOKEN = 'cf-secret-token'
 const env = { CLOUDFLARE_ACCOUNT_ID: 'acc123', CLOUDFLARE_API_TOKEN: TOKEN, AI_ACCESS_CODE: 'mã-lớp' }

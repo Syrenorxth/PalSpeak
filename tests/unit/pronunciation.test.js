@@ -3,7 +3,7 @@ import { readAssessment } from '../../functions/_lib/pronunciation.js'
 import { speechFeatures } from '../../functions/_lib/speech.js'
 import { SHADOWING } from '../../src/data/speaking.js'
 import { encodeWav } from '../../src/lib/recorder.js'
-import { ORIGIN, loadRoutes } from './server.js'
+import { ORIGIN, loadRoutes } from './helpers/server.js'
 
 const KEY = 'azure-secret-key'
 const env = { AZURE_SPEECH_KEY: KEY, AZURE_SPEECH_RESOURCE: 'palspeak-tts', AI_ACCESS_CODE: 'mã' }

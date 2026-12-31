@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { describe as describeError } from '../../src/lib/monitor.js'
-import { device } from './accounts.js'
+import { device } from './helpers/accounts.js'
 
 let server
 let who

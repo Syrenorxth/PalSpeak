@@ -5,7 +5,7 @@ import { createMockSession, mockEvaluate, mockReply, mockStart } from '../../src
 import { recordOf } from '../../src/lib/aiEngine.js'
 import { pointsForResult } from '../../src/lib/progress.js'
 import { ACCOUNT_ROUTES } from '../../scripts/localApi.js'
-import { ANSWERS, ORIGIN, device, signUp } from './accounts.js'
+import { ANSWERS, ORIGIN, device, signUp } from './helpers/accounts.js'
 
 let server
 beforeEach(async () => { server = await device.server() })
@@ -306,6 +306,54 @@ describe('nhập lịch sử cũ', () => {
     expect(body.progress.points).toBeLessThan(40)
     expect((await who.api('POST', '/api/me/progress', { importDone: true })).status).toBe(200)
     expect((await who.api('POST', '/api/sessions', { ...old(), id: 'old-session-2' })).body.code).toBe('imported')
+  })
+
+  it('không tin điểm trình duyệt tự khai: chấm lại bằng quy tắc demo, không thưởng giới hạn thời gian', async () => {
+    const who = await signUp(server, 'an')
+    const { result } = practise()
+    const forged = { ...result, answers: result.answers.map((a) => ({ ...a, relevance: 10, clarity: 10, structure: 10 })) }
+    const body = old()
+    const { body: saved } = await who.api('POST', '/api/sessions', { ...body, entry: { ...body.entry, timeChallenge: true, result: forged } })
+    expect(saved.progress.points).toBe(pointsForResult(result, false))
+    expect(saved.progress.points).toBeLessThan(pointsForResult(forged, true))
+    expect(saved.progress.done['pixelstart:1']).toBe(result.overall.avg)
+  })
+
+  it('câu hỏi không có trong ngân hàng thì giữ để xem lại nhưng không có điểm và không mở chủ đề', async () => {
+    const who = await signUp(server, 'an')
+    const body = old()
+    const made = { ...body.entry.result, answers: body.entry.result.answers.map((a) => ({ ...a, question: 'Câu hỏi tự viết?' })) }
+    const { body: saved } = await who.api('POST', '/api/sessions', { ...body, entry: { ...body.entry, result: made } })
+    expect(saved.progress.history).toHaveLength(1)
+    expect(saved.progress.points).toBe(0)
+    expect(saved.progress.done).toEqual({})
+  })
+
+  it('buổi CV & JD nhập từ trình duyệt không có điểm thưởng', async () => {
+    const who = await signUp(server, 'an')
+    const body = old()
+    const cv = { ...body.entry, kind: 'cv', cv: { role: 'Dev', company: 'ABC', careerId: 'it' } }
+    const { body: saved } = await who.api('POST', '/api/sessions', { ...body, entry: cv })
+    expect(saved.progress.history[0].kind).toBe('cv')
+    expect(saved.progress.points).toBe(0)
+  })
+})
+
+describe('buổi CV & JD', () => {
+  // Câu hỏi do trình duyệt gửi lên, kể cả từ khóa dùng để chấm: soạn câu hỏi khớp đúng câu trả lời.
+  const easy = (n) => ({ kind: 'behavior', stage: 'Câu hỏi', vi: `Câu ${n}?`, en: `Question ${n}?`, kw: ['backend', 'api', 'database', 'endpoints'], outline: '' })
+  const ctx = { ...SETUP, custom: { role: 'Dev', company: 'ABC', level: 'Intern', careerId: 'it', jdSummary: 'jd', cvSummary: 'cv', jdText: '', cvText: '', plan: [easy(1), easy(2), easy(3)] } }
+
+  it('chấm bằng quy tắc demo thì lưu vào lịch sử nhưng không cộng điểm, trình duyệt và máy chủ tính giống nhau', async () => {
+    const { pointsForSession } = await import('../../src/lib/progress.js')
+    const who = await signUp(server, 'an')
+    const { record, result } = practise(ctx)
+    expect(pointsForResult(result, false)).toBeGreaterThan(0)
+    expect(pointsForSession(result, false, true)).toBe(0)
+    expect(pointsForSession({ ...result, mode: 'ai' }, false, true)).toBe(pointsForResult(result, false))
+    const { body } = await who.api('POST', '/api/sessions', { id: 'cv-session-1', at: new Date().toISOString(), timeChallenge: false, ...record })
+    expect(body.progress.history[0]).toMatchObject({ kind: 'cv', earned: 0 })
+    expect(body.progress.points).toBe(0)
   })
 })
 

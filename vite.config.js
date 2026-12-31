@@ -8,12 +8,16 @@ import { speechFeatures } from './functions/_lib/speech.js'
 // của bản triển khai, nên mọi giới hạn và cách báo lỗi giống nhau. API key đọc từ .env,
 // chỉ nằm trong tiến trình Node này, trình duyệt không bao giờ thấy.
 // Tài khoản cần cơ sở dữ liệu: đặt LOCAL_DB là đường dẫn file SQLite (hoặc :memory:) để chạy thử trên máy.
+// Đường dẫn để trong biến (không phải chuỗi cố định) để Vite không gộp file này và node:sqlite vào cấu hình:
+// nhờ vậy chỉ khi đặt LOCAL_DB mới cần tới SQLite của Node.
+const LOCAL_DB_MODULE = new URL('./scripts/localDb.js', import.meta.url).href
+
 function localApi(fileEnv) {
   let ready = null
   const envOf = () => (ready ??= (async () => ({
     ...fileEnv,
     AI_LOCAL: 'true',
-    DB: fileEnv.LOCAL_DB ? (await import('./scripts/localDb.js')).openLocalDb(fileEnv.LOCAL_DB).DB : undefined
+    DB: fileEnv.LOCAL_DB ? (await import(LOCAL_DB_MODULE)).openLocalDb(fileEnv.LOCAL_DB).DB : undefined
   }))())
   const middleware = async (req, res) => {
     try {

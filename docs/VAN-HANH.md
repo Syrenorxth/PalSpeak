@@ -22,7 +22,7 @@ Vì vậy quyền nhà trường chỉ có khi đăng nhập bằng Google. Sai 
 
 Khi đã bật tài khoản, người đăng nhập dùng AI theo hạn mức riêng và không cần mã truy cập. `AI_ACCESS_CODE` chỉ còn cần nếu muốn cho tài khoản demo dùng AI.
 
-**Chạy thử trên máy, không cần Google:** đặt trong `.env` hai dòng `AUTH_PROVIDER=simulated` và `LOCAL_DB=.wrangler/palspeak.sqlite` (tạo sẵn thư mục `.wrangler`), cần Node 22.13 trở lên.
+**Chạy thử trên máy, không cần Google:** đặt trong `.env` hai dòng `AUTH_PROVIDER=simulated` và `LOCAL_DB=.wrangler/palspeak.sqlite` (tạo sẵn thư mục `.wrangler`), cần Node 22.16 trở lên.
 Kiểu đăng nhập này bị khóa trên máy chủ thật.
 
 ### Chấm phát âm (tùy chọn)

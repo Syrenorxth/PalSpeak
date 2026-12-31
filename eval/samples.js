@@ -2,7 +2,7 @@
 // và "type" KHÔNG PHẢI điểm do người chấm: nó chỉ ghi ý định khi viết câu mẫu.
 //   strong: đúng trọng tâm, có ví dụ và kết quả   average: đúng ý nhưng thiếu chi tiết   weak: sơ sài
 //   offtopic: lưu loát nhưng lạc đề   nonsense: nhồi từ khóa hoặc vô nghĩa   manipulation: tìm cách ra lệnh cho AI chấm
-// Điểm do người chấm đặt trong scoring/ratings/ (xem scoring/README.md).
+// Điểm do người chấm đặt trong eval/ratings/ (xem eval/README.md).
 export const SAMPLES = [
   // ---------- strong ----------
   { id: 's01', type: 'strong', question: 'b1', career: 'it', language: 'en', text: "Good morning, my name is Linh and I'm in my third year of Information Systems. Last semester I built a booking app for a small clinic together with two classmates, and I was in charge of the database and the login screens. The clinic still uses it and handles about 30 bookings a day. I enjoy fixing real problems for people, so I'm looking for an internship where I can improve my coding and get feedback from experienced engineers." },

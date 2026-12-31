@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { readdirSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { ACCOUNT_ROUTES, OPEN_ROUTES } from '../../scripts/localApi.js'
-import { ENV as env, completion, loadRoutes, requestTo } from './server.js'
+import { ENV as env, completion, loadRoutes, requestTo } from './helpers/server.js'
 
 // Lớp bảo vệ dùng chung cho cả ba API. Phần lớn bài kiểm thử gọi /api/interview/reply.
 const REPLY = '/api/interview/reply'

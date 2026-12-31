@@ -1,7 +1,7 @@
 // Tầng nhà cung cấp: cùng một giao diện cho AI thật và AI mô phỏng, mọi kiểu hỏng đều có lỗi rõ ràng.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createProvider, askJson, OUTPUT_TOKENS } from '../../functions/_lib/provider.js'
-import { ENV, completion } from './server.js'
+import { ENV, completion } from './helpers/server.js'
 
 const schema = { type: 'object', properties: {}, required: [], additionalProperties: false }
 const request = { task: 'reply', system: 'S', user: 'U', schema, temperature: 0.7, timeoutMs: 1000 }

@@ -77,6 +77,12 @@ export function pointsForResult(result, timeChallenge) {
   return pointsFor(total / answers.length, timeChallenge && answers.every(answered))
 }
 
+// Buổi theo CV & JD: danh sách câu hỏi do trình duyệt gửi lên, mà quy tắc demo (và AI mô phỏng) chấm câu trả lời
+// theo chính các câu hỏi đó, nên tự viết câu hỏi khớp câu trả lời là được điểm cao. Chỉ cộng điểm khi AI thật chấm.
+export function pointsForSession(result, timeChallenge, cv) {
+  return cv && result.mode !== 'ai' ? 0 : pointsForResult(result, timeChallenge)
+}
+
 export function completeLesson(p, topicId) {
   if (p.lessons[topicId]) return { progress: p, earned: 0 }
   return {

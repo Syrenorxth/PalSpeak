@@ -10,7 +10,7 @@ const UNLOCK_LABEL = { 60: 'doanh nghiệp cấp Trung bình', 150: 'doanh nghi�
 
 const EARN = [
   ['Hoàn thành bài học trước phỏng vấn', '+5 điểm, mỗi chủ đề một lần'],
-  ['Hoàn thành một buổi phỏng vấn', 'Điểm trung bình × 3 (tối đa 30 điểm)'],
+  ['Hoàn thành một buổi phỏng vấn', 'Điểm trung bình × 3 (tối đa 30 điểm). Buổi theo CV & JD chỉ được cộng khi AI thật chấm'],
   ['Bật giới hạn thời gian', '+5 điểm thưởng mỗi buổi']
 ]
 

@@ -19,4 +19,4 @@ playwright-report
 coverage
 
 # Phiếu chấm trống, tạo lại bằng "npm run scoring -- --sheet"
-scoring/phieu-cham.csv
+eval/phieu-cham.csv

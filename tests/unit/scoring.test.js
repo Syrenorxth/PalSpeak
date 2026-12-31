@@ -4,9 +4,9 @@ import { CRITERIA, SCORING_VERSION } from '../../src/data/rubric.js'
 import { averageOf, capFor, finalize, isCommand, scoreAnswer } from '../../src/lib/scoring.js'
 import { demoAnalyze } from '../../src/lib/cvRules.js'
 import { hasPhrase, stem } from '../../src/lib/text.js'
-import { SAMPLES } from '../../scoring/samples.js'
-import { questionOf } from '../../scoring/questions.js'
-import { compareScores, parseCsv, ratingSheet, readRatings } from '../../scoring/compare.js'
+import { SAMPLES } from '../../eval/samples.js'
+import { questionOf } from '../../eval/questions.js'
+import { compareScores, parseCsv, ratingSheet, readRatings } from '../../eval/compare.js'
 
 const score = (id, text, lang) => averageOf(scoreAnswer(questionOf(id), text, false, lang))
 const ofType = (...types) => SAMPLES.filter((s) => types.includes(s.type))

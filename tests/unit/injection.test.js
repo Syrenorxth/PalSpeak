@@ -1,8 +1,8 @@
 // Thử thao túng AI qua câu trả lời, CV, JD và chính yêu cầu gửi lên máy chủ.
 // Các bài này chứng minh lớp phòng thủ của app; AI thật có nghe theo hay không vẫn phải thử với nhà cung cấp thật.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ENV, connect, requestTo, loadRoutes, sentTo } from './server.js'
-import { SAMPLES } from '../../scoring/samples.js'
+import { ENV, connect, requestTo, loadRoutes, sentTo } from './helpers/server.js'
+import { SAMPLES } from '../../eval/samples.js'
 
 const setup = { companyId: 'pixelstart', topicId: 1, personaId: 'hr', language: 'en', position: 'Intern', plan: ['b1', 'b3', 'b5'] }
 const ask = (q, text = 'Q') => ({ who: 'interviewer', q, text })
@@ -79,7 +79,7 @@ describe('AI đã bị thao túng vẫn không cho điểm cao được', () => 
   it.each(SAMPLES.filter((s) => ['nonsense', 'manipulation'].includes(s.type)).map((s) => [s.type, s.id, s]))('%s %s: AI cho 10 điểm nhưng máy chủ giới hạn dưới 5', async (_t, _i, s) => {
     const position = { it: 'pixelstart', marketing: 'bloom', finance: 'paynest', sales: 'freshway' }
     // Đặt câu mẫu vào đúng câu hỏi của nó bằng một buổi có một câu tự tạo.
-    const { questionOf } = await import('../../scoring/questions.js')
+    const { questionOf } = await import('../../eval/questions.js')
     const q = questionOf(s.question)
     await connect({ provider: [{ results: [perfect(1)], summary: '' }] })
     const custom = { role: 'x', company: position[s.career], level: 'Intern', careerId: s.career, plan: [q] }
@@ -95,7 +95,7 @@ describe('AI đã bị thao túng vẫn không cho điểm cao được', () => 
 
   it('câu trả lời thật, trung thực không bị giới hạn nhầm', async () => {
     for (const s of SAMPLES.filter((x) => ['strong', 'average'].includes(x.type))) {
-      const { questionOf } = await import('../../scoring/questions.js')
+      const { questionOf } = await import('../../eval/questions.js')
       const { capFor } = await import('../../src/lib/scoring.js')
       expect(capFor(questionOf(s.question), s.text), s.id).toBeNull()
     }

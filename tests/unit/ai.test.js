@@ -6,7 +6,7 @@ import { createEngine } from '../../src/lib/interviewEngine.js'
 import { pointsForResult } from '../../src/lib/progress.js'
 import { SCORING_VERSION } from '../../src/data/rubric.js'
 import { REVERSE_QUESTION } from '../../src/data/content.js'
-import { SIMULATED, connect, sentTo } from './server.js'
+import { SIMULATED, connect, sentTo } from './helpers/server.js'
 
 const ctx = { companyId: 'pixelstart', careerId: 'it', topicId: 1, personaId: 'hr', language: 'en', position: 'Intern', mode: 'ai' }
 const longPlan = (n) => Array.from({ length: n }, (_, i) => ({ kind: 'behavior', stage: `B${i}`, vi: `Câu ${i}?`, en: `Main ${i}?`, kw: ['x'], outline: 'dàn ý' }))

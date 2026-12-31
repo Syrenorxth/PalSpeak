@@ -41,21 +41,23 @@ function Overview({ report }) {
   const enrolled = Math.max(students.length, report.sample ? 0 : classes.reduce((n, c) => n + c.size, 0))
   const practiced = students.filter((s) => s.sessions > 0)
   const sessions = students.reduce((n, s) => n + s.sessions, 0)
-  const mean = (of) => (practiced.length ? practiced.reduce((n, s) => n + of(s), 0) / practiced.length : null)
+  // Điểm chỉ có ở sinh viên có buổi do AI thật chấm; buổi chấm bằng quy tắc chỉ được đếm số buổi (functions/_lib/school.js).
+  const scored = practiced.filter((s) => s.avg !== null && s.avg !== undefined)
+  const mean = (of) => (scored.length ? scored.reduce((n, s) => n + of(s), 0) / scored.length : null)
   const avgOf = (k) => mean((s) => s.criteria[k])
   const avg = mean((s) => s.avg)
   const funnel = TOPICS.map((t) => ({ t, n: students.filter((s) => s.topics >= t.id).length }))
-  const support = practiced.filter((s) => s.avg < 5.2).sort((a, b) => a.avg - b.avg).slice(0, 6)
+  const support = scored.filter((s) => s.avg < 5.2).sort((a, b) => a.avg - b.avg).slice(0, 6)
   const idle = active.filter((s) => s.sessions === 0).length
-  const weakest = practiced.length > 0 && weakestOf({ relevance: avgOf('relevance'), clarity: avgOf('clarity'), structure: avgOf('structure') })
+  const weakest = scored.length > 0 && weakestOf({ relevance: avgOf('relevance'), clarity: avgOf('clarity'), structure: avgOf('structure') })
 
   return (
     <>
       <div className="stats">
         <div className="stat card"><span className="stat-icon brand"><Icon name="users" /></span><div><span className="stat-label">Đã kích hoạt</span><strong>{active.length}<small className="of">/{enrolled}</small></strong><small>{Math.round((active.length / enrolled) * 100)}% sinh viên</small></div></div>
         <div className="stat card"><span className="stat-icon green"><Icon name="chat" /></span><div><span className="stat-label">Buổi phỏng vấn</span><strong>{sessions}</strong><small>{practiced.length ? `${(sessions / practiced.length).toFixed(1)} buổi / sinh viên đã luyện` : 'Chưa có buổi nào'}</small></div></div>
-        <div className="stat card"><span className="stat-icon accent"><Icon name="target" /></span><div><span className="stat-label">Điểm trung bình</span><strong>{score1(avg)}</strong><small>Thang 10</small></div></div>
-        <div className="stat card"><span className="stat-icon orange"><Icon name="alert" /></span><div><span className="stat-label">Cần hỗ trợ</span><strong>{practiced.filter((s) => s.avg < 5.2).length}</strong><small>{idle} đã kích hoạt nhưng chưa luyện</small></div></div>
+        <div className="stat card"><span className="stat-icon accent"><Icon name="target" /></span><div><span className="stat-label">Điểm trung bình</span><strong>{score1(avg)}</strong><small>{scored.length < practiced.length ? `Thang 10 · ${scored.length}/${practiced.length} sinh viên có điểm AI` : 'Thang 10'}</small></div></div>
+        <div className="stat card"><span className="stat-icon orange"><Icon name="alert" /></span><div><span className="stat-label">Cần hỗ trợ</span><strong>{scored.filter((s) => s.avg < 5.2).length}</strong><small>{idle} đã kích hoạt nhưng chưa luyện</small></div></div>
       </div>
 
       <div className="dash-grid wide">
@@ -72,8 +74,8 @@ function Overview({ report }) {
               </div>
               <p className="tip"><Icon name="info" size={16} /><span>{CRIT[weakest]} thấp nhất: {ADVICE[weakest]}</span></p>
             </>
-          ) : <p className="muted">Chưa có buổi phỏng vấn nào sau khi vào lớp.</p>}
-          {modes.some((m) => m !== 'ai') && <p className="muted small">Có buổi được chấm bằng quy tắc hoặc AI mô phỏng, nên điểm chỉ là ước tính.</p>}
+          ) : <p className="muted">{practiced.length ? 'Chưa có buổi phỏng vấn nào do AI thật chấm.' : 'Chưa có buổi phỏng vấn nào sau khi vào lớp.'}</p>}
+          {modes.some((m) => m !== 'ai') && <p className="muted small">Điểm chỉ tính từ buổi do AI thật chấm. Buổi chấm bằng quy tắc (chế độ demo, AI mô phỏng) chỉ là ước tính nên chỉ được đếm số buổi.</p>}
         </section>
       </div>
 
@@ -230,7 +232,8 @@ function Classes({ report, setReport }) {
         {classes.map((c) => {
           const list = students.filter((s) => s.classId === c.id)
           const done = list.filter((s) => s.sessions > 0)
-          const avg = done.length ? done.reduce((n, s) => n + s.avg, 0) / done.length : null
+          const withScore = done.filter((s) => s.avg !== null && s.avg !== undefined)
+          const avg = withScore.length ? withScore.reduce((n, s) => n + s.avg, 0) / withScore.length : null
           return (
             <article key={c.id} className="card class-card">
               <div className="class-top">

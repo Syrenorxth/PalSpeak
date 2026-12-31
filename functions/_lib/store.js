@@ -1,14 +1,15 @@
 // Buổi luyện trên máy chủ. Điểm và phần thưởng luôn do máy chủ tính:
 //   - buổi demo: chấm lại từ câu trả lời bằng đúng bộ quy tắc của app
 //   - buổi AI: chỉ nhận kết quả khớp với biên nhận mà API chấm điểm đã cấp cho chính tài khoản này
-//   - lịch sử nhập từ trình duyệt: đánh dấu imported và không đưa vào số liệu nhà trường
-import { COMPANIES, PERSONAS, POSITIONS, TOPICS, careerById } from '../../src/data/content.js'
+//   - lịch sử nhập từ trình duyệt: đánh dấu imported, không đưa vào số liệu nhà trường, và điểm thưởng được chấm lại
+//     bằng quy tắc demo (điểm cũ do trình duyệt tự khai nên không tin)
+import { COMPANIES, PERSONAS, POSITIONS, QUESTIONS, SITUATION_CHANGES, TOPICS, careerById } from '../../src/data/content.js'
 import { ACTIVITIES, findItem, isLevel } from '../../src/data/speaking.js'
 import { awardBadges } from '../../src/lib/achievements.js'
 import { resultFromTurns } from '../../src/lib/evaluation.js'
 import { analyzeSpeaking } from '../../src/lib/fluency.js'
 import { mockEvaluate } from '../../src/lib/mockEngine.js'
-import { isCompanyUnlocked, isTopicUnlocked, pointsForResult, resetProgress } from '../../src/lib/progress.js'
+import { isCompanyUnlocked, isTopicUnlocked, pointsForResult, pointsForSession, resetProgress } from '../../src/lib/progress.js'
 import { finalize } from '../../src/lib/scoring.js'
 import { cleanList, cleanText } from '../../src/lib/text.js'
 import { ApiError } from './errors.js'
@@ -52,7 +53,7 @@ export async function loadServerProgress(db, user) {
     q(`SELECT summary, survey FROM practice_sessions WHERE user_id = ?1 AND kind <> 'speaking' ORDER BY created_at DESC, rowid DESC LIMIT ${HISTORY}`),
     q(`SELECT summary FROM practice_sessions WHERE user_id = ?1 AND kind = 'speaking' ORDER BY created_at DESC, rowid DESC LIMIT ${HISTORY}`),
     q('SELECT COALESCE(SUM(earned), 0) AS total FROM practice_sessions WHERE user_id = ?1'),
-    q("SELECT company_id, topic_id, MAX(avg) AS best FROM practice_sessions WHERE user_id = ?1 AND kind = 'interview' AND answered = 1 GROUP BY company_id, topic_id"),
+    q("SELECT company_id, topic_id, MAX(avg) AS best FROM practice_sessions WHERE user_id = ?1 AND kind = 'interview' AND answered = 1 AND avg IS NOT NULL GROUP BY company_id, topic_id"),
     q('SELECT lessons, badges, started FROM users WHERE id = ?1')
   ])
   const { lessons, badges, started } = me.results[0]
@@ -126,14 +127,34 @@ async function buildInterview(db, user, input) {
     spoken: result.answers.some((a) => a.spoken),
     mode: result.mode,
     avg: result.overall.avg,
-    earned: pointsForResult(result, timeChallenge)
+    earned: pointsForSession(result, timeChallenge, Boolean(custom))
   }
   return { kind: custom ? 'cv' : 'interview', entry, result, detail: { result, ...(analysis ? { custom: analysis } : {}) } }
 }
 
 const NUMBER = (v) => (Number.isFinite(v) ? Math.max(1, Math.min(10, v)) : 1)
 
-// Lịch sử cũ trên trình duyệt: giữ để xem lại, tính lại điểm thưởng từ điểm từng câu.
+// Ngân hàng câu hỏi có sẵn, tra theo đúng câu chữ đã hỏi.
+const BANK = [
+  ...Object.entries(QUESTIONS).map(([id, q]) => ({ ...q, id })),
+  ...SITUATION_CHANGES.map((q) => ({ ...q, kind: 'situation' }))
+]
+
+// Điểm trong lịch sử cũ do trình duyệt tự khai, nên không tin. Buổi theo lộ trình được chấm lại bằng quy tắc demo
+// từ chính câu hỏi và câu trả lời. Không chấm lại được (buổi CV & JD, hoặc câu hỏi không còn trong ngân hàng) thì trả về null:
+// buổi vẫn được giữ để xem lại, nhưng không có điểm thưởng và không mở chủ đề.
+function rescoreImported(answers, company, language) {
+  const plan = answers.map((a) => BANK.find((q) => q[language] === a.question))
+  if (plan.includes(undefined)) return null
+  return mockEvaluate({
+    plan,
+    answers: answers.map((a) => [{ text: a.answer, timedOut: a.timedOut, spoken: a.spoken }]),
+    reverse: null,
+    ctx: { language, companyId: company.id, careerId: company.career }
+  })
+}
+
+// Lịch sử cũ trên trình duyệt: giữ nguyên để xem lại; điểm thưởng và điểm dùng để mở khóa lấy từ lần chấm lại.
 function buildImported(raw) {
   const r = raw?.result
   if (!r || typeof r !== 'object' || !list(r.answers).length || r.answers.length > 10) throw invalid('buổi cũ')
@@ -152,14 +173,18 @@ function buildImported(raw) {
   result.scoring = { version: Number.isInteger(r.scoring?.version) ? r.scoring.version : 1, engine: mode }
   result.reverse = r.reverse && typeof r.reverse === 'object' ? { text: text(r.reverse.text, 3000), spoken: r.reverse.spoken === true, timedOut: false } : null
   const timeChallenge = raw.timeChallenge === true
+  const language = raw.language === 'vi' ? 'vi' : 'en'
+  const rescored = cv ? null : rescoreImported(answers, company, language)
   const career = careerById(cv ? raw.cv?.careerId : company.career)
   const position = Object.hasOwn(POSITIONS, raw.position) ? raw.position : 'Intern'
   const entry = {
     ...(cv ? { kind: 'cv', cv: { role: text(raw.cv?.role, 120), company: text(raw.cv?.company, 120), careerId: career.id, level: position, match: null } } : { companyId: company.id, topicId: raw.topicId }),
-    careerId: career.id, position, personaId: raw.personaId, language: raw.language === 'vi' ? 'vi' : 'en', timeChallenge,
-    spoken: answers.some((a) => a.spoken), mode, avg: result.overall.avg, earned: pointsForResult(result, timeChallenge), imported: true
+    careerId: career.id, position, personaId: raw.personaId, language, timeChallenge,
+    spoken: answers.some((a) => a.spoken), mode, avg: result.overall.avg,
+    // Không kiểm tra được buổi cũ có thật sự bật giới hạn thời gian, nên không thưởng thêm.
+    earned: rescored ? pointsForResult(rescored, false) : 0, imported: true
   }
-  return { kind: cv ? 'cv' : 'interview', entry, result, detail: { result } }
+  return { kind: cv ? 'cv' : 'interview', entry, result, detail: { result }, scores: rescored?.overall ?? null }
 }
 
 export function cleanSpeakingFeedback(data) {
@@ -206,7 +231,8 @@ export async function saveSession(db, user, input) {
   const at = timeOf(input.at, now, input.imported ? 5 * 365 * DAY : 7 * DAY)
   const { kind, entry, result, detail, short } = built
   const summary = { id: input.id, at: new Date(at).toISOString(), ...entry, result: short || lite(result), ...(input.imported ? { imported: true } : {}) }
-  const o = result.overall
+  // Cột điểm dùng để mở khóa chủ đề. Với buổi nhập là điểm chấm lại (null nếu không chấm lại được), không phải điểm trình duyệt khai.
+  const o = 'scores' in built ? built.scores : result.overall
   await db.batch([
     db.prepare(
       `INSERT OR IGNORE INTO practice_sessions (user_id, id, kind, created_at, company_id, topic_id, mode, avg, relevance, clarity, structure, earned, answered, imported, summary)

@@ -1,4 +1,4 @@
-// Cơ sở dữ liệu D1 giả lập trên máy, chạy bằng SQLite có sẵn trong Node (cần Node 22.13 trở lên). Dùng cho phát triển và kiểm thử.
+// Cơ sở dữ liệu D1 giả lập trên máy, chạy bằng SQLite có sẵn trong Node (cần Node 22.16 trở lên, vì dùng StatementSync.columns()). Dùng cho phát triển và kiểm thử.
 import { readFileSync, readdirSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 

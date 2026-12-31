@@ -1,6 +1,6 @@
 // Người dùng thử nghiệm nói chuyện với đúng các API tài khoản, có cookie riêng như một trình duyệt thật.
 import { vi } from 'vitest'
-import { openLocalDb } from '../../scripts/localDb.js'
+import { openLocalDb } from '../../../scripts/localDb.js'
 
 export const ORIGIN = 'https://app.example'
 export const ANSWERS = 'In my final year I was responsible for the backend of a shop project. My goal was a stable API. First I designed the database, then I built 12 endpoints. Finally, the result was a page load reduced by 40%.'
@@ -34,7 +34,7 @@ export function device(server, more = {}, jar = new Map()) {
 // Nạp lại mã máy chủ để bộ đếm trong bộ nhớ bắt đầu từ 0.
 device.server = async () => {
   vi.resetModules()
-  return { ...openLocalDb(), handleApi: (await import('../../scripts/localApi.js')).handleApi }
+  return { ...openLocalDb(), handleApi: (await import('../../../scripts/localApi.js')).handleApi }
 }
 
 export async function signUp(server, name, { terms = true, env } = {}) {

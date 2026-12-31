@@ -6,7 +6,7 @@ import { rememberEntry } from '../services/remote.js'
 import { newId } from '../services/storage.js'
 import { loadDraft } from '../services/drafts.js'
 import { awardBadges } from './achievements.js'
-import { markStarted, pointsForResult, recordSession, saveSurvey, trendKey } from './progress.js'
+import { markStarted, pointsForSession, recordSession, saveSurvey, trendKey } from './progress.js'
 
 // accepts(draft): bản nháp có thuộc trang này không.
 // wantsResume: mở trang để làm tiếp ngay (?resume=1).
@@ -60,7 +60,7 @@ export function useInterviewSession({ accepts, wantsResume }) {
         spoken: evaluation.answers.some((a) => a.spoken),
         mode: evaluation.mode,
         avg: evaluation.overall.avg,
-        earned: pointsForResult(evaluation, setup.timeChallenge),
+        earned: pointsForSession(evaluation, setup.timeChallenge, details.kind === 'cv'),
         result: evaluation // có kèm scoring: phiên bản và cách chấm
       }
       const previous = progress.history.find((h) => trendKey(h) === trendKey(entry))
